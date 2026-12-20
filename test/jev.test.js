@@ -103,3 +103,27 @@ test('rejects missing anchor and insufficient partner teams', () => {
   assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5)], 2471), /Anchor team 2471 was not found/);
   assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5), makeTeam(2, 9, 1, 3, 5)], 1), /at least two eligible partner teams/);
 });
+
+test('rejects the 997 + 1425 pair when another pair beats it in every headline EPA phase', () => {
+  const team = (number, total, auto, teleop, endgame, autoTower) => ({
+    team: number,
+    name: 'Team ' + number,
+    total, auto, teleop, endgame,
+    epaBreakdown: {
+      total_points: total, auto_points: auto, teleop_points: teleop,
+      endgame_points: endgame, auto_tower: autoTower
+    }
+  });
+  const teams = [
+    team(2471, 131.87, 41.23, 70.87, 19.76, -0.12),
+    team(997, 103.54, 11.68, 57.79, 34.07, 0.98),
+    team(1425, 157.54, 41.91, 86.79, 28.84, 0.29),
+    team(1540, 193.11, 37.33, 109.03, 46.76, -0.17)
+  ];
+  const result = buildJevRequest(teams, 2471);
+  const keys = result.candidatePairs.map(pair => pair.key);
+  assert.equal(result.allPairCount, 3);
+  assert.ok(!keys.includes('team_997_1425'));
+  assert.ok(keys.includes('team_997_1540'));
+  assert.ok(keys.includes('team_1425_1540'));
+});
