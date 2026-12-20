@@ -1,53 +1,105 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildJevRequest } from '../src/jev.js';
+import {
+  buildChoiceQuestion,
+  buildFinalJevQuestions,
+  buildJevRequest,
+  normalizeEventTeams,
+  summarizeMatchCalibration
+} from '../src/jev.js';
 
-const makeTeam = (team, total, auto, teleop, endgame, rank) => ({
-  team, name: `Team ${team}`, total, auto, teleop, endgame, rank, record: '3-1-0'
-});
+function makeTeam(team, total, auto, teleop, endgame) {
+  return { team, name: 'Team ' + team, total, auto, teleop, endgame };
+}
 
-test('builds pair choices from leaders across every performance dimension', () => {
+test('enumerates every partner pair and removes only strictly dominated pairs', () => {
   const teams = [
-    makeTeam(1, 100, 10, 80, 10, 8), makeTeam(2, 90, 90, 0, 0, 7),
-    makeTeam(3, 80, 0, 80, 0, 6), makeTeam(4, 70, 0, 0, 70, 5),
-    makeTeam(5, 60, 20, 20, 20, 1), makeTeam(6, 50, 30, 30, 30, 2),
-    makeTeam(7, 40, 40, 40, 40, 3), makeTeam(8, 30, 50, 50, 50, 4),
-    makeTeam(9, 20, 60, 60, 60, 9)
+    makeTeam(1, 100, 30, 50, 20),
+    makeTeam(2, 10, 2, 5, 3),
+    makeTeam(3, 20, 4, 10, 6),
+    makeTeam(4, 40, 10, 20, 10)
   ];
   const result = buildJevRequest(teams, 1);
-  const candidateTeams = new Set(result.candidatePairs.flatMap(pair => [pair.first.team, pair.second.team]));
-  assert.ok(candidateTeams.has(2));
-  assert.ok(candidateTeams.has(3));
-  assert.ok(candidateTeams.has(4));
-  assert.ok(candidateTeams.has(5));
-  assert.equal(candidateTeams.has(1), false);
-  assert.equal(result.questions.best_pair.type, 'choice');
-  assert.ok(Object.keys(result.questions.best_pair.criteria).length > 0);
+  assert.equal(result.allPairCount, 3);
+  assert.equal(result.dominatedPairCount, 2);
+  assert.equal(result.candidatePairs.length, 1);
+  assert.equal(result.candidatePairs[0].key, 'team_3_4');
 });
 
-test('keeps the Choice option count at or below 255', () => {
-  const teams = Array.from({ length: 60 }, (_, i) => makeTeam(i + 1, 100 - i, i, 60 - i, i / 2, i + 1));
-  const result = buildJevRequest(teams, 60);
-  assert.ok(Object.keys(result.questions.best_pair.criteria).length <= 255);
-  assert.equal(result.candidatePairs.length, Object.keys(result.questions.best_pair.criteria).length);
-});
-
-test('rejects an anchor that is not in the event', () => {
-  assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5, 1)], 2471), /Anchor team 2471 was not found/);
-});
-
-test('rejects events with fewer than two eligible partners', () => {
-  assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5, 1), makeTeam(2, 9, 1, 3, 5, 2)], 1), /at least two eligible partner teams/);
-});
-
-test('includes event record alongside the EPA dimensions in candidate evidence', () => {
+test('keeps trade-off candidates instead of collapsing to total EPA alone', () => {
   const teams = [
-    { team: 1, total: 10, auto: 2, teleop: 5, endgame: 3, rank: 2, record: '2-1-0' },
-    { team: 2, total: 9, auto: 3, teleop: 4, endgame: 2, rank: 1, record: '3-0-0' },
-    { team: 3, total: 8, auto: 2, teleop: 4, endgame: 2, rank: 3, record: '1-2-0' }
+    makeTeam(1, 100, 30, 50, 20),
+    makeTeam(2, 100, 50, 20, 30),
+    makeTeam(3, 100, 20, 60, 20),
+    makeTeam(4, 100, 30, 30, 40)
   ];
   const result = buildJevRequest(teams, 1);
-  const criteria = Object.values(result.questions.best_pair.criteria).join(' ');
-  assert.match(criteria, /3-0-0/);
-  assert.match(criteria, /1-2-0/);
+  assert.ok(result.candidatePairs.length > 1);
+  assert.ok(result.dominanceDimensions.includes('total'));
+  assert.ok(result.dominanceDimensions.includes('auto'));
+});
+
+test('normalizes game-specific EPA, qualification records, and TBA DQ observations', () => {
+  const teamEvents = [{
+    team: 2471, team_name: 'Mean Machine',
+    epa: {
+      total_points: 131.87,
+      breakdown: {
+        total_points: 131.87, auto_points: 41.23, teleop_points: 70.87,
+        endgame_points: 19.76, auto_fuel: 41.35, auto_tower: -0.12
+      },
+      stats: { start: 85.21, pre_elim: 129.35, mean: 116.65, max: 135.62 }
+    },
+    record: {
+      qual: { wins: 8, losses: 4, ties: 0, count: 12, winrate: 0.6667, rps: 38, rps_per_match: 3.1667, rank: 8, num_teams: 35 },
+      elim: { wins: 3, losses: 2, ties: 0, count: 5, alliance: 'Alliance 2', is_captain: false },
+      total: { wins: 11, losses: 6, ties: 0, count: 17, winrate: 0.6471 }
+    }
+  }];
+  const tbaTeams = [{ key: 'frc2471', nickname: 'Team Mean Machine' }];
+  const tbaMatches = [{
+    comp_level: 'qm',
+    alliances: {
+      red: { team_keys: ['frc2471', 'frc1114', 'frc2974'], dq_team_keys: ['frc2471'], surrogate_team_keys: [] },
+      blue: { team_keys: ['frc4909', 'frc1', 'frc2'], dq_team_keys: [], surrogate_team_keys: [] }
+    }
+  }];
+  const [team] = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches);
+  assert.equal(team.name, 'Mean Machine');
+  assert.equal(team.epaBreakdown.auto_fuel, 41.35);
+  assert.equal(team.qualRecord.rpsPerMatch, 3.1667);
+  assert.equal(team.elimRecord.alliance, 'Alliance 2');
+  assert.deepEqual(team.matchStats, { qualMatches: 1, dqCount: 1, surrogateCount: 0 });
+});
+
+test('calibrates Statbotics predictions against completed qualification alliance scores only', () => {
+  const result = summarizeMatchCalibration([
+    { comp_level: 'qm', pred: { red_score: 100, blue_score: 90 }, result: { red_score: 110, blue_score: 80 } },
+    { comp_level: 'sf', pred: { red_score: 100, blue_score: 90 }, result: { red_score: 1000, blue_score: 0 } }
+  ]);
+  assert.equal(result.sampleCount, 2);
+  assert.equal(result.meanError, 0);
+  assert.equal(result.meanAbsoluteError, 10);
+  assert.equal(result.rootMeanSquareError, 10);
+});
+
+test('builds typed Jev choice, clarity, and alliance-quality questions', () => {
+  const teams = [
+    makeTeam(1, 100, 30, 50, 20),
+    makeTeam(2, 100, 50, 20, 30),
+    makeTeam(3, 100, 20, 60, 20),
+    makeTeam(4, 100, 30, 30, 40)
+  ];
+  const request = buildJevRequest(teams, 1);
+  const questions = buildFinalJevQuestions(request.candidatePairs);
+  assert.equal(questions.best_pair.type, 'choice');
+  assert.ok(questions.best_pair.criteria.insufficient_evidence);
+  assert.equal(questions.clear_best.type, 'noul');
+  assert.equal(questions.alliance_quality.type, 'score');
+  assert.ok(Object.keys(buildChoiceQuestion(request.candidatePairs).criteria).length > 0);
+});
+
+test('rejects missing anchor and insufficient partner teams', () => {
+  assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5)], 2471), /Anchor team 2471 was not found/);
+  assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5), makeTeam(2, 9, 1, 3, 5)], 1), /at least two eligible partner teams/);
 });
