@@ -117,6 +117,7 @@ export function normalizeBionicScoutingExports(exports, eventKey) {
           if (/^(createdAt|updatedAt|teamNumber|team_number|eventMatchTeamKey|eventKey|event_key|matchKey|match_key|scoutName|scout_name|submitted|order|_id|_rev)$/i.test(key)) continue;
           if (typeof raw === "number" && Number.isFinite(raw)) numericValues[key] = raw;
           else if (typeof raw === "boolean") booleanValues[key] = raw;
+          else if (typeof raw === "string" && /^(true|false)$/i.test(raw.trim())) booleanValues[key] = raw.trim().toLowerCase() === "true";
           else if (typeof raw === "string" && /^-?\d+(?:\.\d+)?$/.test(raw.trim())) numericValues[key] = Number(raw);
           else if (typeof raw === "string" && raw.trim()) textValues[key] = cleanText(raw, 100);
         }
