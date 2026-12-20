@@ -1,25 +1,30 @@
 # BionicsDraft
 
-A basic FRC three-team alliance evaluation tool.
+A three-team FRC alliance evaluation tool.
 
-## Current MVP
+## Current evaluation pipeline
 
-- Browses events from The Blue Alliance by season, including events worldwide.
-- Supports manually entering an event key, including keys from past seasons.
-- Loads event team EPA data from Statbotics.
-- Loads event teams and match data from The Blue Alliance.
-- Keeps a transparent combined-EPA partner ranking as a baseline.
-- Uses Jev (TypeSafe System One) to compare complementary partner pairs using total, autonomous, teleop, endgame, event rank, and record evidence.
-- Shows Jev's selected pair and its returned probability distribution. These are comparative model judgments, not predicted match-win probabilities.
+1. Loads event team EPA and match-level predictions/results from Statbotics.
+2. Loads team names and qualification-match participation/DQ observations from The Blue Alliance.
+3. Builds every possible two-partner combination around the selected anchor.
+4. Removes only Pareto-dominated combinations. A pair is removed only if another pair is at least as strong in every shared numeric EPA breakdown dimension and strictly stronger in at least one.
+5. Sends the remaining candidates to Jev (TypeSafe System One) for a typed Choice decision, a clear-winner check, and an overall alliance-quality score.
+6. Shows Jev's selected pair, the probability distribution, candidate coverage, and the number of dominated pairs removed.
 
-Jev candidates are drawn from the top four teams in each available Statbotics dimension and event rank, then evaluated in one Choice request. This keeps the candidate set diverse and within the API's 255-option limit. It does not invent robot capabilities or reliability scores that are not present in the source data.
+The EPA breakdown uses all numeric components available for the event, including game-specific scoring components and ranking-point EPA estimates. Qualification rank, win-loss record, RP rate, elimination record, match sample size, and DQ observations are contextual evidence; they are not added together as if they were interchangeable scoring points.
+
+Statbotics match predictions are compared with completed qualification match scores to provide an event-level calibration summary. Alliance scores are not attributed to individual robots. The app does not infer robot-specific reliability, mechanism capability, defense, cycle time, or driver skill from shared alliance scores.
+
+If the non-dominated set exceeds Jev's 255-option Choice limit, the endpoint uses grouped first-round choices and a final global choice among the leading candidates from each group.
+
+Jev probabilities are model decision signals, not match-win probabilities or measured accuracy. The evaluator should be validated against real scouting observations and match outcomes before being used as an actual pick-list authority.
 
 ## Requirements
 
 - Node.js 20+
 - Vercel CLI
-- A The Blue Alliance Read API key
-- A TypeSafe API key for Jev
+- The Blue Alliance Read API key
+- TypeSafe API key for Jev
 
 ## Setup
 
@@ -29,7 +34,7 @@ Jev candidates are drawn from the top four teams in each available Statbotics di
 4. Run `npm run dev`.
 5. Run tests with `npm test`.
 
-`TBA_AUTH_KEY` and `TYPESAFE_API_KEY` are used only by server-side API routes. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
+Both API keys are used only by server-side API routes. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
 
 ## Data sources
 
