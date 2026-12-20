@@ -54,3 +54,23 @@ test("generates a strategy brief for the next unplayed anchor qualification matc
   assert.equal(result.strategy.alliance, "red");
   assert.ok(result.strategy.priorities.length >= 3);
 });
+
+test("summarizes per-team objective metric averages, spread, and boolean rates", () => {
+  const result = analyzeAlliance({
+    teams, anchorTeam: 1, partnerTeams: [2, 3],
+    scoutingProfiles: [{
+      team: 2, observedMatchCount: 0, pitReportCount: 0,
+      observations: [], pitNotes: [],
+      objectiveMetricRecords: [
+        { matchKey: "qm1", numericValues: { autoHigh: 2 }, booleanValues: { autoTaxi: true }, textValues: { teleopClimb: "L2" } },
+        { matchKey: "qm2", numericValues: { autoHigh: 4 }, booleanValues: { autoTaxi: false }, textValues: { teleopClimb: "L3" } }
+      ]
+    }]
+  });
+  const evidence = result.scouting.find((item) => item.team === 2).reliability;
+  assert.equal(evidence.distinctObservedMatches, 2);
+  assert.equal(evidence.objectiveMetrics.numeric.autoHigh.mean, 3);
+  assert.equal(evidence.objectiveMetrics.numeric.autoHigh.standardDeviation, 1.41);
+  assert.equal(evidence.objectiveMetrics.boolean.autoTaxi.trueRate, 0.5);
+  assert.deepEqual(evidence.objectiveMetrics.categorical.teleopClimb, { L2: 1, L3: 1 });
+});
