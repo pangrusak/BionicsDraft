@@ -20,7 +20,8 @@ export async function fetchFirstEventData(eventKey, env = process.env) {
   const base = FIRST_BASE + '/' + season;
   const urls = {
     teams: base + '/teams?eventCode=' + encodeURIComponent(eventCode.toUpperCase()),
-    matches: base + '/matches/' + encodeURIComponent(eventCode.toUpperCase()) + '?tournamentLevel=Qualification'
+    matches: base + '/matches/' + encodeURIComponent(eventCode.toUpperCase()) + '?tournamentLevel=Qualification',
+    scores: base + '/scores/' + encodeURIComponent(eventCode.toUpperCase()) + '/Qualification'
   };
 
   const fetchOne = async (url) => {
@@ -37,18 +38,21 @@ export async function fetchFirstEventData(eventKey, env = process.env) {
 
   const results = await Promise.allSettled([
     fetchOne(urls.teams),
-    fetchOne(urls.matches)
+    fetchOne(urls.matches),
+    fetchOne(urls.scores)
   ]);
   const teams = results[0].status === 'fulfilled' ? results[0].value : null;
   const matches = results[1].status === 'fulfilled' ? results[1].value : null;
+  const scores = results[2].status === 'fulfilled' ? results[2].value : null;
   const errors = results.filter((result) => result.status === 'rejected')
     .map((result) => result.reason && result.reason.message || 'Unknown FIRST API error');
 
   return {
     configured: true,
-    available: Boolean(teams || matches),
+    available: Boolean(teams || matches || scores),
     teams,
     matches,
+    scores,
     errors
   };
 }
