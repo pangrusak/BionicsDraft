@@ -123,16 +123,23 @@ function getDominanceKeys(teams, anchor) {
 }
 
 function pairProfile(anchor, first, second, keys, phaseMedians) {
+  const valueFor = (team, key) => {
+    const value = team.epaBreakdown && team.epaBreakdown[key];
+    return finite(value) ? value : team[key];
+  };
   const metrics = Object.fromEntries(keys.map((key) => [
     key,
-    anchor.epaBreakdown[key] + first.epaBreakdown[key] + second.epaBreakdown[key]
+    valueFor(anchor, key) + valueFor(first, key) + valueFor(second, key)
   ]));
   const phaseCoverage = {};
   for (const key of PHASE_KEYS) {
     const shortKey = key.replace('_points', '');
-    const anchorValue = anchor.epaBreakdown[key] == null ? anchor[shortKey] : anchor.epaBreakdown[key];
-    const firstValue = first.epaBreakdown[key] == null ? first[shortKey] : first.epaBreakdown[key];
-    const secondValue = second.epaBreakdown[key] == null ? second[shortKey] : second.epaBreakdown[key];
+    const anchorBreakdown = anchor.epaBreakdown || {};
+    const firstBreakdown = first.epaBreakdown || {};
+    const secondBreakdown = second.epaBreakdown || {};
+    const anchorValue = anchorBreakdown[key] == null ? anchor[shortKey] : anchorBreakdown[key];
+    const firstValue = firstBreakdown[key] == null ? first[shortKey] : firstBreakdown[key];
+    const secondValue = secondBreakdown[key] == null ? second[shortKey] : secondBreakdown[key];
     const partnerValue = (finite(firstValue) ? firstValue : 0) + (finite(secondValue) ? secondValue : 0);
     const eventMedian = phaseMedians[key];
     phaseCoverage[PHASE_LABELS[key]] = {
