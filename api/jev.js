@@ -186,9 +186,13 @@ export default async function handler(req, res) {
 
   try {
     const eventData = await loadAuthoritativeEventData(event, tbaKey);
+    const scoutingProfiles = Array.isArray(req.body && req.body.scoutingProfiles)
+      ? req.body.scoutingProfiles.filter((profile) => Number.isInteger(Number(profile.team)) && Number(profile.team) > 0).slice(0, 80)
+      : [];
     const request = buildJevRequest(eventData.teams, anchorTeam, {
       eventKey: event,
       matchCalibration: eventData.matchCalibration,
+      scoutingProfiles,
       firstEventsApi: { configured: eventData.first.configured, available: eventData.first.available, errors: eventData.first.errors || [] }
     });
     request.state.dataMethodology.firstEventsApi = {
