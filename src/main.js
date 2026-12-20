@@ -192,10 +192,14 @@ function renderJev(payload) {
     }
     jevAlliancesNode.append(row);
   }
+  const calibration = payload.matchCalibration && Number.isFinite(payload.matchCalibration.meanAbsoluteError)
+    ? " Statbotics qualification prediction MAE: " + payload.matchCalibration.meanAbsoluteError.toFixed(1)
+      + " points across " + payload.matchCalibration.sampleCount + " alliance results."
+    : "";
   jevStatusNode.textContent = "Evaluated " + payload.candidateCount + " non-dominated pairs from "
     + payload.totalPairCount + " possible combinations; removed " + payload.dominatedPairCount
     + " dominated pairs. Jev evaluated " + payload.evaluatedCount + " finalists with "
-    + payload.model + " (" + payload.selectionRounds + " round(s)).";
+    + payload.model + " (" + payload.selectionRounds + " round(s))." + calibration;
 }
 
 async function evaluateWithJev(eventKey, anchorNumber) {
