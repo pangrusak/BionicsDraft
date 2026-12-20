@@ -92,12 +92,27 @@ function topPairsFromAnswer(answer, pairs, limit = 3) {
   return selected ? [selected] : [];
 }
 
+function combineUsage(...usages) {
+  const available = usages.filter((usage) => usage && typeof usage === 'object');
+  if (!available.length) return null;
+  const totals = {};
+  for (const usage of available) {
+    for (const [key, value] of Object.entries(usage)) {
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        totals[key] = (totals[key] || 0) + value;
+      }
+    }
+  }
+  totals.request_count = available.length;
+  return totals;
+}
+
 async function evaluateCandidates(apiKey, model, request) {
   if (request.candidatePairs.length <= CHOICE_LIMIT) {
     const payload = await callJev(
       apiKey, model, request.state, buildFinalJevQuestions(request.candidatePairs)
     );
-    return { payload, finalists: request.candidatePairs, selectionRounds: 1 };
+    return { payload, usage: combineUsage(payload.usage), finalists: request.candidatePairs, selectionRounds: 1 };
   }
 
   const groups = [];
@@ -132,7 +147,12 @@ async function evaluateCandidates(apiKey, model, request) {
   const payload = await callJev(
     apiKey, model, finalState, buildFinalJevQuestions(uniqueFinalists)
   );
-  return { payload, finalists: uniqueFinalists, selectionRounds: 2 };
+  return {
+    payload,
+    usage: combineUsage(firstRound.usage, payload.usage),
+    finalists: uniqueFinalists,
+    selectionRounds: 2
+  };
 }
 
 export default async function handler(req, res) {
@@ -205,7 +225,7 @@ export default async function handler(req, res) {
       allianceQuality: answers.alliance_quality && typeof answers.alliance_quality.score === 'number'
         ? answers.alliance_quality.score : null,
       model: evaluation.payload.model || model,
-      usage: evaluation.payload.usage || null,
+      usage: evaluation.usage,
       candidateCount: request.candidatePairs.length,
       totalPairCount: request.allPairCount,
       dominatedPairCount: request.dominatedPairCount,
