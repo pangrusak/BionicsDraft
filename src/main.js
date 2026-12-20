@@ -154,47 +154,65 @@ function renderAlliances(combinations, anchorNumber) {
 function renderJev(payload) {
   jevAlliancesNode.replaceChildren();
   const selected = payload.selectedPair;
-  const selectedName = `${selected.first.team} ${selected.first.name || ""} + ${selected.second.team} ${selected.second.name || ""}`;
-  const confidence = Number.isFinite(payload.confidence)
-    ? ` Jev distribution confidence: ${(payload.confidence * 100).toFixed(1)}% (concentration, not accuracy).`
+  const choiceConfidence = Number.isFinite(payload.confidence)
+    ? " Choice confidence: " + (payload.confidence * 100).toFixed(1) + "% (not accuracy)."
     : "";
-  jevSummaryNode.textContent = `Jev selected ${selectedName}.${confidence}`;
+  const clearBest = Number.isFinite(payload.clearBestProbability)
+    ? " Probability Jev sees a clear best: " + (payload.clearBestProbability * 100).toFixed(1) + "%."
+    : "";
+  const quality = Number.isFinite(payload.allianceQuality)
+    ? " Alliance quality score: " + payload.allianceQuality.toFixed(2) + "/4."
+    : "";
 
-  for (const pair of payload.rankedPairs ?? []) {
+  if (selected) {
+    const selectedName = selected.first.team + " " + (selected.first.name || "")
+      + " + " + selected.second.team + " " + (selected.second.name || "");
+    jevSummaryNode.textContent = "Jev selected " + selectedName + "." + choiceConfidence + clearBest + quality;
+  } else {
+    jevSummaryNode.textContent = "Jev did not find a defensible single recommendation. Treat the ranked pairs as a shortlist, not a final pick."
+      + choiceConfidence + clearBest + quality;
+  }
+
+  for (const pair of payload.rankedPairs || []) {
     const row = document.createElement("tr");
+    const profile = pair.profile || {};
     const values = [
-      `${pair.first.team} ${pair.first.name || ""}`,
-      `${pair.second.team} ${pair.second.name || ""}`,
-      `${(pair.probability * 100).toFixed(2)}%`
+      pair.first.team + " " + (pair.first.name || ""),
+      pair.second.team + " " + (pair.second.name || ""),
+      fixed(profile.total), fixed(profile.auto), fixed(profile.teleop), fixed(profile.endgame),
+      Number.isFinite(pair.probability) ? (pair.probability * 100).toFixed(2) + "%" : "—"
     ];
     for (const value of values) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
     }
-    if (pair.first.team === selected.first.team && pair.second.team === selected.second.team) {
+    if (selected && pair.first.team === selected.first.team && pair.second.team === selected.second.team) {
       row.classList.add("jev-selected");
     }
     jevAlliancesNode.append(row);
   }
-  jevStatusNode.textContent = `Evaluated ${payload.candidateCount} combinations with ${payload.model}.`;
+  jevStatusNode.textContent = "Evaluated " + payload.candidateCount + " non-dominated pairs from "
+    + payload.totalPairCount + " possible combinations; removed " + payload.dominatedPairCount
+    + " dominated pairs. Jev evaluated " + payload.evaluatedCount + " finalists with "
+    + payload.model + " (" + payload.selectionRounds + " round(s)).";
 }
 
-async function evaluateWithJev(teams, anchorNumber) {
-  jevStatusNode.textContent = "Asking Jev to compare complementary partner combinations...";
+async function evaluateWithJev(eventKey, anchorNumber) {
+  jevStatusNode.textContent = "Evaluating all partner combinations and removing dominated pairs...";
   jevSummaryNode.textContent = "Evaluation in progress.";
   jevAlliancesNode.replaceChildren();
   try {
     const response = await fetch('/api/jev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teams, anchorTeam: anchorNumber })
+      body: JSON.stringify({ event: eventKey, anchorTeam: anchorNumber })
     });
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error ?? `Jev request failed: ${response.status}`);
+    if (!response.ok) throw new Error(payload.error ?? "Jev request failed: " + response.status);
     renderJev(payload);
   } catch (error) {
-    jevStatusNode.textContent = `Jev evaluation unavailable: ${error.message}`;
+    jevStatusNode.textContent = "Jev evaluation unavailable: " + error.message;
     jevSummaryNode.textContent = "The EPA baseline above is still available.";
   }
 }
@@ -235,7 +253,7 @@ form.addEventListener("submit", async (event) => {
     renderTeams(teams);
     renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
     statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.`;
-    await evaluateWithJev(teams, anchorNumber);
+    await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
     summaryNode.textContent = "Could not calculate alliances.";
