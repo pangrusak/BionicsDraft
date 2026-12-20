@@ -74,7 +74,7 @@ test('limits repeated Jev requests from the same client IP', async () => {
     const keys = Object.keys(JSON.parse(options.body).questions.best_pair.criteria);
     return new Response(JSON.stringify({
       model: 'jev-test',
-      answers: { best_pair: { type: 'choice', choice: keys[0], confidence: 1, probabilities: { [keys[0]]: 1 } }
+      answers: { best_pair: { type: 'choice', choice: keys[0], confidence: 1, probabilities: { [keys[0]]: 1 } } }
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   try {
