@@ -75,9 +75,8 @@ async function loadEvents(year) {
 
 function getRecord(teamEvent) {
   const record = teamEvent.record?.qual ?? teamEvent.record ?? {};
-  const wins = record.wins ?? 0;
-  const losses = record.losses ?? 0;
-  const ties = record.ties ?? 0;
+  const { wins, losses, ties } = record;
+  if (wins == null || losses == null || ties == null) return null;
   return `${wins}-${losses}-${ties}`;
 }
 
@@ -101,7 +100,7 @@ function renderTeams(teams) {
   for (const team of [...teams].sort((a, b) => a.team - b.team)) {
     const row = document.createElement("tr");
     const values = [team.team, team.name || "—", fixed(team.total), fixed(team.auto),
-      fixed(team.teleop), fixed(team.endgame), team.rank ?? "—", team.record];
+      fixed(team.teleop), fixed(team.endgame), team.rank ?? "—", team.record ?? "—"];
     for (const value of values) {
       const cell = document.createElement("td");
       cell.textContent = value;
