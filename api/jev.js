@@ -197,6 +197,7 @@ export default async function handler(req, res) {
         .map((profile) => ({
           team: Number(profile.team),
           subjectiveObservationCount: Math.min(500, Math.max(0, Number(profile.subjectiveObservationCount) || 0)),
+          objectiveMetricRecordCount: Math.min(1000, Math.max(0, Number(profile.objectiveMetricRecordCount) || 0)),
           objectiveMetricMatchCount: Math.min(500, Math.max(0, Number(profile.objectiveMetricMatchCount) || 0)),
           objectiveMetricMatchKeys: (Array.isArray(profile.objectiveMetricMatchKeys) ? profile.objectiveMetricMatchKeys : []).slice(0, 200).map((key) => String(key).slice(0, 60)),
           observedMatches: (Array.isArray(profile.observedMatches) ? profile.observedMatches : []).slice(0, 200).map((key) => String(key).slice(0, 60)),
@@ -231,7 +232,7 @@ export default async function handler(req, res) {
       : [];
     const jevScoutingProfiles = scoutingProfiles.map((profile) => {
       const { objectiveMetricRecords, ...qualitativeProfile } = profile;
-      return { ...qualitativeProfile, objectiveMetrics: summarizeObjectiveMetrics({ objectiveMetricRecords, objectiveMetricMatchCount: profile.objectiveMetricMatchCount }) };
+      return { ...qualitativeProfile, objectiveMetrics: summarizeObjectiveMetrics({ objectiveMetricRecords, objectiveMetricRecordCount: profile.objectiveMetricRecordCount, objectiveMetricMatchCount: profile.objectiveMetricMatchCount }) };
     });
     const request = buildJevRequest(eventData.teams, anchorTeam, {
       eventKey: event,
