@@ -15,6 +15,15 @@ const jevSummaryNode = document.querySelector("#jev-summary");
 const jevAlliancesNode = document.querySelector("#jev-alliances");
 const scoutingFilesInput = document.querySelector("#scouting-files");
 const scoutingStatusNode = document.querySelector("#scouting-status");
+const roleAnalysisNode = document.querySelector("#role-analysis");
+const roleSummaryNode = document.querySelector("#role-summary");
+const roleOverlapNode = document.querySelector("#role-overlap");
+const reliabilityNode = document.querySelector("#reliability-analysis");
+const disagreementNode = document.querySelector("#disagreement-analysis");
+const disagreementSummaryNode = document.querySelector("#disagreement-summary");
+const strategySummaryNode = document.querySelector("#strategy-summary");
+const strategyPrioritiesNode = document.querySelector("#strategy-priorities");
+const strategyCaveatNode = document.querySelector("#strategy-caveat");
 let scoutingProfiles = [];
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -222,6 +231,111 @@ function renderJev(payload) {
     + payload.model + " (" + payload.selectionRounds + " round(s))." + usageSummary + calibration;
 }
 
+function renderAllianceAnalysis(analysis) {
+  roleAnalysisNode.replaceChildren();
+  reliabilityNode.replaceChildren();
+  disagreementNode.replaceChildren();
+  strategyPrioritiesNode.replaceChildren();
+  if (!analysis) {
+    roleSummaryNode.textContent = "Jev did not select a pair, so no three-team compatibility analysis is available.";
+    roleOverlapNode.textContent = "";
+    reliabilityNode.replaceChildren();
+    disagreementSummaryNode.textContent = "No selected alliance to analyze.";
+    strategySummaryNode.textContent = "No strategy generated.";
+    strategyCaveatNode.textContent = "";
+    return;
+  }
+
+  const phaseLabel = (item) => item.status === "unknown" ? "Unavailable"
+    : fixed(item.value) + " vs " + fixed(item.eventMedian) + " (" + item.status + ")";
+  for (const role of analysis.roles || []) {
+    const row = document.createElement("tr");
+    const values = [
+      role.team + " " + role.name,
+      phaseLabel(role.strengths.auto),
+      phaseLabel(role.strengths.teleop),
+      phaseLabel(role.strengths.endgame),
+      role.suggestedEmphasis
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    roleAnalysisNode.append(row);
+  }
+  roleSummaryNode.textContent = "Relative EPA phase profiles for the selected three-team alliance. Above/below labels compare each team's phase EPA with the event median; they do not prove specific mechanisms or robot roles.";
+  roleOverlapNode.textContent = (analysis.phaseOverlap || []).map((item) =>
+    item.phase + ": above-median teams " + (item.aboveMedianTeams.join(", ") || "none") +
+    "; below-median teams " + (item.belowMedianTeams.join(", ") || "none")
+  ).join(" | ");
+
+  for (const item of analysis.scouting || []) {
+    const row = document.createElement("tr");
+    const evidence = item.reliability;
+    const variation = evidence.epaCoefficientOfVariation == null ? "Unavailable"
+      : evidence.epaCoefficientOfVariation.toFixed(3) + " CV";
+    const values = [
+      item.team + " " + item.name,
+      evidence.distinctObservedMatches,
+      evidence.pitReports,
+      evidence.positiveSignals,
+      evidence.negativeSignals,
+      variation,
+      evidence.assessment
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.append(cell);
+    }
+    reliabilityNode.append(row);
+  }
+
+  const conflicts = analysis.disagreements || [];
+  disagreementSummaryNode.textContent = conflicts.length
+    ? "Detected " + conflicts.length + " potential disagreement(s). These are flags for human review, not proof that a scout is wrong."
+    : "No direct positive/negative contradictions detected in the imported notes. This does not mean the observations are complete or independently verified.";
+  for (const conflict of conflicts) {
+    const article = document.createElement("article");
+    const heading = document.createElement("h3");
+    heading.textContent = "Team " + conflict.team + (conflict.matchKey ? " · " + conflict.matchKey : " · cross-report");
+    article.append(heading);
+    const reason = document.createElement("p");
+    reason.textContent = conflict.reason;
+    article.append(reason);
+    for (const [title, entries] of [["Positive evidence", conflict.positiveEvidence], ["Issue evidence", conflict.negativeEvidence]]) {
+      const label = document.createElement("strong");
+      label.textContent = title;
+      article.append(label);
+      const list = document.createElement("ul");
+      for (const entry of entries || []) {
+        const li = document.createElement("li");
+        li.textContent = entry;
+        list.append(li);
+      }
+      article.append(list);
+    }
+    disagreementNode.append(article);
+  }
+
+  const strategy = analysis.strategy || {};
+  strategyPrioritiesNode.replaceChildren();
+  if (!strategy.available) {
+    strategySummaryNode.textContent = "No upcoming unplayed qualification match for the anchor was found in the TBA schedule.";
+  } else {
+    strategySummaryNode.textContent = "Strategy brief for " + (strategy.matchKey || ("qualification match " + strategy.matchNumber))
+      + " (" + (strategy.alliance || "alliance") + "). Opponents: "
+      + (strategy.opponents || []).map((team) => team.team + " " + team.name).join(", ");
+    for (const priority of strategy.priorities || []) {
+      const item = document.createElement("li");
+      item.textContent = priority;
+      strategyPrioritiesNode.append(item);
+    }
+  }
+  strategyCaveatNode.textContent = strategy.caveat || "";
+}
+
 async function evaluateWithJev(eventKey, anchorNumber) {
   jevStatusNode.textContent = "Evaluating all partner combinations and removing dominated pairs...";
   jevSummaryNode.textContent = "Evaluation in progress.";
@@ -235,6 +349,7 @@ async function evaluateWithJev(eventKey, anchorNumber) {
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? "Jev request failed: " + response.status);
     renderJev(payload);
+    renderAllianceAnalysis(payload.allianceAnalysis);
   } catch (error) {
     jevStatusNode.textContent = "Jev evaluation unavailable: " + error.message;
     jevSummaryNode.textContent = "The EPA baseline above is still available.";
@@ -278,6 +393,7 @@ form.addEventListener("submit", async (event) => {
   jevStatusNode.textContent = "Waiting for event data.";
   jevSummaryNode.textContent = "No Jev evaluation yet.";
   jevAlliancesNode.replaceChildren();
+  renderAllianceAnalysis(null);
 
   try {
     const response = await fetch(`/api/event?event=${encodeURIComponent(eventKey)}`);
