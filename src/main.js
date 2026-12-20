@@ -19,6 +19,8 @@ const roleAnalysisNode = document.querySelector("#role-analysis");
 const roleSummaryNode = document.querySelector("#role-summary");
 const roleOverlapNode = document.querySelector("#role-overlap");
 const reliabilityNode = document.querySelector("#reliability-analysis");
+const objectiveMetricsNode = document.querySelector("#objective-metrics-analysis");
+const objectiveBooleanNode = document.querySelector("#objective-boolean-analysis");
 const disagreementNode = document.querySelector("#disagreement-analysis");
 const disagreementSummaryNode = document.querySelector("#disagreement-summary");
 const strategySummaryNode = document.querySelector("#strategy-summary");
@@ -234,6 +236,8 @@ function renderJev(payload) {
 function renderAllianceAnalysis(analysis) {
   roleAnalysisNode.replaceChildren();
   reliabilityNode.replaceChildren();
+  objectiveMetricsNode.replaceChildren();
+  objectiveBooleanNode.replaceChildren();
   disagreementNode.replaceChildren();
   strategyPrioritiesNode.replaceChildren();
   if (!analysis) {
@@ -291,6 +295,34 @@ function renderAllianceAnalysis(analysis) {
       row.append(cell);
     }
     reliabilityNode.append(row);
+  }
+
+  for (const item of analysis.scouting || []) {
+    const metrics = item.reliability.objectiveMetrics || {};
+    for (const [key, metric] of Object.entries(metrics.numeric || {})) {
+      const row = document.createElement("tr");
+      const values = [item.team, key, metric.count, metric.mean,
+        metric.standardDeviation == null ? "n/a" : metric.standardDeviation,
+        metric.min + " to " + metric.max];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.append(cell);
+      }
+      objectiveMetricsNode.append(row);
+    }
+    for (const [key, metric] of Object.entries(metrics.boolean || {})) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = "Team " + item.team + " · " + key + ": "
+        + metric.trueCount + "/" + metric.count + " true (" + (metric.trueRate * 100).toFixed(1) + "%).";
+      objectiveBooleanNode.append(paragraph);
+    }
+    for (const [key, counts] of Object.entries(metrics.categorical || {})) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = "Team " + item.team + " · " + key + ": "
+        + Object.entries(counts).map(([value, count]) => value + " (" + count + ")").join(", ");
+      objectiveBooleanNode.append(paragraph);
+    }
   }
 
   const conflicts = analysis.disagreements || [];
@@ -367,8 +399,8 @@ scoutingFilesInput.addEventListener("change", async () => {
     if (!eventKey) throw new Error("Choose or enter the event before importing scouting data.");
     const result = normalizeBionicScoutingExports(exports, eventKey);
     scoutingProfiles = result.profiles;
-    const { subjectiveRecords, pitReports, skippedOtherEvent, skippedInvalid } = result.stats;
-    scoutingStatusNode.textContent = `Imported ${subjectiveRecords} strategist observations and ${pitReports} pit reports for ${scoutingProfiles.length} teams. Skipped ${skippedOtherEvent} records from other events and ${skippedInvalid} invalid team records. Click Load event to run Jev with this evidence.`;
+    const { subjectiveRecords, pitReports, objectiveMetricRecords, skippedDraftMetrics, skippedOtherEvent, skippedInvalid } = result.stats;
+    scoutingStatusNode.textContent = "Imported " + subjectiveRecords + " strategist observations, " + pitReports + " pit reports, and " + objectiveMetricRecords + " objective match records for " + scoutingProfiles.length + " teams. Skipped " + skippedDraftMetrics + " unsubmitted metric drafts, " + skippedOtherEvent + " records from other events, and " + skippedInvalid + " invalid team records. Click Load event to run Jev with this evidence.";
   } catch (error) {
     scoutingProfiles = [];
     scoutingStatusNode.textContent = "Scouting import failed: " + error.message;
