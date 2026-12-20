@@ -31,3 +31,23 @@ test("does not invent observations or count missing reports as failures", () => 
   assert.equal(result.profiles[0].observedMatchCount, 1);
   assert.deepEqual(result.profiles[0].observations, []);
 });
+
+test("imports submitted objective match metrics and skips draft records", () => {
+  const parsed = parseExport(
+    "eventKey,matchKey,teamNumber,scoutName,submitted,autoHigh,autoLow,autoTaxi,teleopHighGoal,teleopClimb\n" +
+    "2026mawne,qm1,2471,Scout A,true,3,1,true,8,L3\n" +
+    "2026mawne,qm2,2471,Scout B,true,5,0,false,10,L2\n" +
+    "2026mawne,qm3,2471,Scout C,false,99,99,true,99,L4\n" +
+    "2026other,qm4,2471,Scout D,true,100,100,true,100,L4",
+    "match_metrics-2026mawne.csv"
+  );
+  assert.equal(parsed.collection, "match_metrics");
+  const result = normalizeBionicScoutingExports([parsed], "2026mawne");
+  assert.equal(result.stats.objectiveMetricRecords, 2);
+  assert.equal(result.stats.skippedDraftMetrics, 1);
+  assert.equal(result.stats.skippedOtherEvent, 1);
+  assert.equal(result.profiles[0].objectiveMetricMatchCount, 2);
+  assert.equal(result.profiles[0].objectiveMetricRecords[0].numericValues.autoHigh, 3);
+  assert.equal(result.profiles[0].objectiveMetricRecords[0].booleanValues.autoTaxi, true);
+  assert.equal(result.profiles[0].objectiveMetricRecords[0].textValues.teleopClimb, "L3");
+});
