@@ -1,0 +1,204 @@
+const finite = (value) => typeof value === "number" && Number.isFinite(value);
+const mean = (values) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+const median = (values) => {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const label = (team) => team.team + (team.name ? " " + team.name : "");
+
+const POSITIVE = /\b(reliable|consistent|worked|working|successful|successfully|repeatable|steady|fast|quick|accurate|clean|effective|strong|excellent|good|solid|no issues|no failures)\b/i;
+const NEGATIVE = /\b(fail(?:ed|s|ure)?|broke|broken|unreliable|inconsistent|missed|stuck|jam(?:med)?|disconnect(?:ed)?|overheat(?:ed)?|damage(?:d)?|dead|issue|problem|slow|struggle[ds]?|unusable|did not work)\b/i;
+
+function scoutingSignals(profile) {
+  const records = [];
+  for (const item of profile?.observations || []) {
+    const text = [item.notes, ...(item.facts || []).flatMap((fact) => [fact.name, fact.notes])].filter(Boolean).join(" ");
+    if (text) records.push({ source: "match", matchKey: item.matchKey || null, text });
+  }
+  for (const note of profile?.pitNotes || []) if (note) records.push({ source: "pit", matchKey: null, text: note });
+  for (const fact of profile?.pitFacts || []) {
+    const text = [fact.name, fact.notes].filter(Boolean).join(": ");
+    if (text) records.push({ source: "pit", matchKey: null, text });
+  }
+  return records.map((record) => ({
+    ...record,
+    positive: POSITIVE.test(record.text),
+    negative: NEGATIVE.test(record.text)
+  }));
+}
+
+function phaseStrength(team, medians) {
+  const phases = ["auto", "teleop", "endgame"];
+  return Object.fromEntries(phases.map((phase) => {
+    const value = team[phase];
+    const baseline = medians[phase];
+    return [phase, {
+      value: finite(value) ? Number(value.toFixed(1)) : null,
+      eventMedian: finite(baseline) ? Number(baseline.toFixed(1)) : null,
+      relative: finite(value) && finite(baseline) ? Number((value - baseline).toFixed(1)) : null,
+      status: !finite(value) || !finite(baseline) ? "unknown"
+        : value >= baseline * 1.1 ? "above"
+        : value <= baseline * 0.9 ? "below" : "near"
+    }];
+  }));
+}
+
+function reliabilityEvidence(profile, team) {
+  const signals = scoutingSignals(profile);
+  const positive = signals.filter((item) => item.positive && !item.negative).length;
+  const negative = signals.filter((item) => item.negative && !item.positive).length;
+  const ambiguous = signals.filter((item) => item.positive && item.negative).length;
+  const matches = new Set(signals.filter((item) => item.source === "match" && item.matchKey).map((item) => item.matchKey));
+  const dqCount = team?.matchStats?.dqCount;
+  const observed = Number(profile?.observedMatchCount || matches.size);
+  const sampleCount = observed + Number(profile?.pitReportCount || 0);
+  return {
+    subjectiveSignals: signals.length,
+    positiveSignals: positive,
+    negativeSignals: negative,
+    ambiguousSignals: ambiguous,
+    distinctObservedMatches: observed,
+    pitReports: Number(profile?.pitReportCount || 0),
+    dqFlags: finite(dqCount) ? dqCount : null,
+    sampleSize: sampleCount,
+    assessment: !signals.length ? "insufficient scouting evidence"
+      : negative > positive ? "scouting notes contain more explicit issue signals"
+      : positive > negative ? "scouting notes contain more explicit positive signals"
+      : "scouting notes are mixed or neutral",
+    caveat: "Subjective text signals only. This is not a measured failure rate; missing reports are not failures."
+  };
+}
+
+function detectDisagreements(profile) {
+  const signals = scoutingSignals(profile);
+  const byMatch = new Map();
+  for (const item of signals) {
+    const key = item.matchKey || "pit";
+    if (!byMatch.has(key)) byMatch.set(key, []);
+    byMatch.get(key).push(item);
+  }
+  const conflicts = [];
+  for (const [matchKey, items] of byMatch) {
+    const positive = items.filter((item) => item.positive && !item.negative);
+    const negative = items.filter((item) => item.negative && !item.positive);
+    if (positive.length && negative.length) {
+      conflicts.push({
+        matchKey: matchKey === "pit" ? null : matchKey,
+        positiveEvidence: positive.map((item) => item.text.slice(0, 220)).slice(0, 3),
+        negativeEvidence: negative.map((item) => item.text.slice(0, 220)).slice(0, 3),
+        reason: "Both positive and negative performance language appears in records for the same match/source group."
+      });
+    }
+  }
+  const allPositive = signals.some((item) => item.positive && !item.negative);
+  const allNegative = signals.some((item) => item.negative && !item.positive);
+  if (allPositive && allNegative && !conflicts.length) {
+    conflicts.push({
+      matchKey: null,
+      positiveEvidence: signals.filter((item) => item.positive && !item.negative).map((item) => item.text.slice(0, 180)).slice(0, 3),
+      negativeEvidence: signals.filter((item) => item.negative && !item.positive).map((item) => item.text.slice(0, 180)).slice(0, 3),
+      reason: "Positive and negative reports disagree across the imported sample; inspect the original match context."
+    });
+  }
+  return conflicts;
+}
+
+export function analyzeAlliance({ teams = [], anchorTeam, partnerTeams = [], scoutingProfiles = [], matches = [] }) {
+  const selectedNumbers = [Number(anchorTeam), ...partnerTeams.map(Number)];
+  const selected = selectedNumbers.map((number) => teams.find((team) => Number(team.team) === number)).filter(Boolean);
+  const phaseMedians = Object.fromEntries(["auto", "teleop", "endgame"].map((phase) => [
+    phase, median(teams.map((team) => team[phase]).filter(finite))
+  ]));
+  const profiles = new Map(scoutingProfiles.map((profile) => [Number(profile.team), profile]));
+  const roles = selected.map((team) => {
+    const strengths = phaseStrength(team, phaseMedians);
+    const strongest = Object.entries(strengths).filter(([, item]) => item.status === "above").map(([phase]) => phase);
+    const weakest = Object.entries(strengths).filter(([, item]) => item.status === "below").map(([phase]) => phase);
+    return {
+      team: team.team,
+      name: team.name || "",
+      strengths,
+      suggestedEmphasis: strongest.length ? strongest.join(" + ") + " scoring emphasis" : "balanced / evidence insufficient",
+      gaps: weakest,
+      roleNote: "Relative EPA phase profile, not a verified robot capability or assigned on-field role."
+    };
+  });
+  const overlap = ["auto", "teleop", "endgame"].map((phase) => ({
+    phase,
+    aboveMedianTeams: roles.filter((role) => role.strengths[phase].status === "above").map((role) => role.team),
+    belowMedianTeams: roles.filter((role) => role.strengths[phase].status === "below").map((role) => role.team)
+  }));
+  const scouting = selected.map((team) => {
+    const profile = profiles.get(Number(team.team));
+    return {
+      team: team.team,
+      name: team.name || "",
+      reliability: reliabilityEvidence(profile, team),
+      disagreements: detectDisagreements(profile)
+    };
+  });
+  const conflicts = scouting.flatMap((item) => item.disagreements.map((conflict) => ({ team: item.team, ...conflict })));
+  const selectedSet = new Set(selectedNumbers);
+  const upcoming = (matches || []).filter((match) => {
+    if (match.comp_level !== "qm") return false;
+    const alliances = match.alliances || {};
+    const teamsInMatch = ["red", "blue"].flatMap((side) => (alliances[side]?.team_keys || []).map((key) => Number(String(key).replace(/^frc/i, ""))));
+    const hasAnchor = teamsInMatch.includes(Number(anchorTeam));
+    const scoreMissing = !finite(match.alliances?.red?.score) || !finite(match.alliances?.blue?.score);
+    return hasAnchor && scoreMissing;
+  }).sort((a, b) => (a.match_number || 0) - (b.match_number || 0));
+  const nextMatch = upcoming[0] || null;
+  let strategy = {
+    available: Boolean(nextMatch),
+    matchKey: nextMatch?.key || null,
+    matchNumber: nextMatch?.match_number || null,
+    alliance: null,
+    opponents: [],
+    priorities: [],
+    caveat: "Strategy suggestions use event EPA and match schedule only; verify against current scouting and field conditions."
+  };
+  if (nextMatch) {
+    const alliances = nextMatch.alliances || {};
+    const side = ["red", "blue"].find((color) =>
+      (alliances[color]?.team_keys || []).some((key) => Number(String(key).replace(/^frc/i, "")) === Number(anchorTeam)));
+    const opponentSide = side === "red" ? "blue" : "red";
+    const allianceNumbers = (alliances[side]?.team_keys || []).map((key) => Number(String(key).replace(/^frc/i, "")));
+    const opponentNumbers = (alliances[opponentSide]?.team_keys || []).map((key) => Number(String(key).replace(/^frc/i, "")));
+    const byNumber = new Map(teams.map((team) => [Number(team.team), team]));
+    const opponents = opponentNumbers.map((number) => byNumber.get(number)).filter(Boolean);
+    const ownProfiles = allianceNumbers.map((number) => byNumber.get(number)).filter(Boolean);
+    const ownTotal = mean(ownProfiles.map((team) => team.total).filter(finite));
+    const opponentTotal = mean(opponents.map((team) => team.total).filter(finite));
+    const bestPhase = ["auto", "teleop", "endgame"].sort((a, b) =>
+      mean(ownProfiles.map((team) => team[b]).filter(finite)) - mean(ownProfiles.map((team) => team[a]).filter(finite)))[0];
+    const weakestPhase = ["auto", "teleop", "endgame"].sort((a, b) =>
+      mean(ownProfiles.map((team) => team[a]).filter(finite)) - mean(ownProfiles.map((team) => team[b]).filter(finite)))[0];
+    strategy = {
+      available: true,
+      matchKey: nextMatch.key || null,
+      matchNumber: nextMatch.match_number || null,
+      alliance: side,
+      opponents: opponents.map((team) => ({ team: team.team, name: team.name || "", total: finite(team.total) ? team.total : null })),
+      priorities: [
+        "Confirm actual robot readiness and autonomous routines with the drive teams before match start.",
+        "Protect the alliance's strongest relative scoring phase (" + bestPhase + ") while assigning clear, non-overlapping tasks.",
+        "Coordinate a deliberate plan for the weakest projected phase (" + weakestPhase + ") rather than assuming EPA gaps can be fixed during the match.",
+        ownTotal != null && opponentTotal != null
+          ? (ownTotal >= opponentTotal ? "Projected team EPA is higher on your side; prioritize clean execution and avoid unnecessary penalties."
+            : "Projected team EPA is lower on your side; identify a specific scoring or ranking-point upside instead of trying to outscore every cycle.")
+          : "Opponent EPA comparison is incomplete; use direct scouting before choosing a risk level."
+      ],
+      caveat: "This is a pre-match planning prompt, not an autonomous routine recommendation or win-probability model."
+    };
+  }
+  return {
+    roles,
+    phaseOverlap: overlap,
+    scouting,
+    disagreementCount: conflicts.length,
+    disagreements: conflicts,
+    strategy
+  };
+}
