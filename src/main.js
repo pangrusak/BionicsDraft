@@ -1,6 +1,7 @@
 const form = document.querySelector("#event-form");
 const yearSelect = document.querySelector("#event-year");
 const eventSelect = document.querySelector("#event-select");
+const includeUnofficialInput = document.querySelector("#include-unofficial");
 const customEventInput = document.querySelector("#custom-event-key");
 const eventListStatus = document.querySelector("#event-list-status");
 const statusNode = document.querySelector("#status");
@@ -46,9 +47,10 @@ async function loadEvents(year) {
       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     const weekStartKey = toDateKey(weekStart);
     const weekEndKey = toDateKey(weekEnd);
+    const includeUnofficial = includeUnofficialInput.checked;
     const events = allEvents
       .filter((event) => {
-        if (!officialEventTypes.has(event.event_type)) return false;
+        if (!includeUnofficial && !officialEventTypes.has(event.event_type)) return false;
         const start = event.start_date ?? "";
         const end = event.end_date ?? start;
         return start && end && start <= weekEndKey && end >= weekStartKey;
@@ -58,12 +60,14 @@ async function loadEvents(year) {
       const option = document.createElement("option");
       option.value = event.key;
       const location = [event.city, event.state_prov, event.country].filter(Boolean).join(", ");
-      option.textContent = `${event.name ?? event.key}${location ? ` — ${location}` : ""} (${event.key})`;
+      const unofficialLabel = officialEventTypes.has(event.event_type) ? "" : " [Unofficial]";
+      option.textContent = `${event.name ?? event.key}${unofficialLabel}${location ? ` — ${location}` : ""} (${event.key})`;
       eventSelect.append(option);
     }
+    const eventScope = includeUnofficial ? "events (official and unofficial)" : "official events";
     eventListStatus.textContent = events.length
-      ? `Found ${events.length} official events this week (${weekStartKey} to ${weekEndKey}).`
-      : `No official events this week (${weekStartKey} to ${weekEndKey}). You can enter an event ID manually.`;
+      ? `Found ${events.length} ${eventScope} this week (${weekStartKey} to ${weekEndKey}).`
+      : `No ${eventScope} this week (${weekStartKey} to ${weekEndKey}). You can enter an event ID manually.`;
   } catch (error) {
     eventSelect.replaceChildren(new Option("Event list unavailable", ""));
     eventListStatus.textContent = `Could not load event list: ${error.message}. You can still enter an event ID manually.`;
@@ -150,6 +154,7 @@ function renderAlliances(combinations, anchorNumber) {
 }
 
 yearSelect.addEventListener("change", () => loadEvents(yearSelect.value));
+includeUnofficialInput.addEventListener("change", () => loadEvents(yearSelect.value));
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
