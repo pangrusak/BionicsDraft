@@ -106,18 +106,20 @@ function reliabilityEvidence(profile, team) {
   const matches = new Set(signals.filter((item) => item.source === "match" && item.matchKey).map((item) => item.matchKey));
   const dqCount = team?.matchStats?.dqCount;
   const observed = Number(profile?.observedMatchCount || matches.size);
-  const sampleCount = observed + Number(profile?.pitReportCount || 0);
+  const objectiveMetrics = profile?.objectiveMetrics || summarizeObjectiveMetrics(profile);
+  const observedMatchCount = Math.max(observed, Number(objectiveMetrics.matchCount || 0));
+  const sampleCount = observedMatchCount + Number(profile?.pitReportCount || 0);
   const epaMean = team?.epaStats?.mean;
   const epaSd = team?.epaStats?.sd;
   const epaCoefficientOfVariation = finite(epaMean) && epaMean > 0 && finite(epaSd)
     ? Number((epaSd / epaMean).toFixed(3)) : null;
   return {
-    objectiveMetrics: profile?.objectiveMetrics || summarizeObjectiveMetrics(profile),
+    objectiveMetrics,
     subjectiveSignals: signals.length,
     positiveSignals: positive,
     negativeSignals: negative,
     ambiguousSignals: ambiguous,
-    distinctObservedMatches: observed,
+    distinctObservedMatches: observedMatchCount,
     pitReports: Number(profile?.pitReportCount || 0),
     dqFlags: finite(dqCount) ? dqCount : null,
     epaStandardDeviation: finite(epaSd) ? epaSd : null,
