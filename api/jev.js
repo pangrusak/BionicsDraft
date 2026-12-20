@@ -49,8 +49,10 @@ async function loadAuthoritativeEventData(event, tbaKey) {
     getJson(TBA_BASE + '/event/' + encodedEvent + '/matches/simple', { headers })
   ]);
   const teams = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches);
+  const first = await fetchFirstEventData(event);
   return {
     teams,
+    first,
     matchCalibration: summarizeMatchCalibration(statboticsMatches),
     qualificationMatchCount: tbaMatches.filter((match) => match.comp_level === 'qm').length
   };
@@ -165,9 +167,16 @@ export default async function handler(req, res) {
     const eventData = await loadAuthoritativeEventData(event, tbaKey);
     const request = buildJevRequest(eventData.teams, anchorTeam, {
       eventKey: event,
-      matchCalibration: eventData.matchCalibration
+      matchCalibration: eventData.matchCalibration,
+      firstEventsApi: { configured: eventData.first.configured, available: eventData.first.available, errors: eventData.first.errors || [] }
     });
-    request.state.firstEventsData = eventData.first;\n    request.state.dataMethodology.additionalSources = [\n      'FIRST Events API team registration and qualification match records are included when credentials are configured and the event is supported.',\n      'FIRST team registration fields describe submitted team information; they do not establish robot mechanisms or verified capabilities.',\n      'FIRST match scores are alliance-level and must not be attributed to individual robots.'\n    ];\n    const model = process.env.JEV_MODEL || 'jev-latest';
+    request.state.firstEventsData = eventData.first;\n    request.state.dataMethodology.additionalSources = [\n      'FIRST Events API team registration and qualification match records are included when credentials are configured and the event is supported.',\n      'FIRST team registration fields describe submitted team information; they do not establish robot mechanisms or verified capabilities.',\n      'FIRST match scores are alliance-level and must not be attributed to individual robots.'\n    ];\n    request.state.firstEventsData = eventData.first;
+    request.state.dataMethodology.additionalSources = [
+      'FIRST Events API team registration and qualification match records are included when credentials are configured and the event is supported.',
+      'FIRST team registration fields describe submitted team information; they do not establish robot mechanisms or verified capabilities.',
+      'FIRST match scores are alliance-level and must not be attributed to individual robots.'
+    ];
+    const model = process.env.JEV_MODEL || 'jev-latest';
     const evaluation = await evaluateCandidates(apiKey, model, request);
     const answers = evaluation.payload.answers;
     const answer = answers.best_pair;
