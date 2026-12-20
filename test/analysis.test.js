@@ -53,6 +53,9 @@ test("generates a strategy brief for the next unplayed anchor qualification matc
   assert.equal(result.strategy.matchKey, "2026test_qm4");
   assert.equal(result.strategy.alliance, "red");
   assert.ok(result.strategy.priorities.length >= 3);
+  assert.equal(result.strategy.phaseComparisons.length, 3);
+  assert.ok(result.strategy.rankingPointContext);
+  assert.equal(result.strategy.strongestOpponent.team, 4);
 });
 
 test("summarizes per-team objective metric averages, spread, and boolean rates", () => {
