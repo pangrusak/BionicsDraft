@@ -20,6 +20,12 @@ If the non-dominated set exceeds Jev's 255-option Choice limit, the endpoint use
 
 Jev probabilities are model decision signals, not match-win probabilities or measured accuracy. The evaluator should be validated against real scouting observations and match outcomes before being used as an actual pick-list authority.
 
+## Bionic Scouting imports
+
+The event page accepts the `match_subjective` and `pit_scouting` CSV or JSON exports produced by [Bionic Scouting](https://github.com/TechplexEngineer/bionic-scouting). Select the event first, upload one or both collection exports, then load the event to include the imported evidence in Jev's evaluation. For an Export All ZIP, extract the archive and select the relevant files.
+
+Imports are matched to the selected event using `eventKey`; records for another event and records without a valid team number are skipped. Strategist notes and pit reports are passed as qualitative evidence with report and match sample counts. They are not converted into EPA, and absent reports are not counted as failures. The importer does not currently ingest the ZIP directly, robot photos, the `matches` schedule export, or the objective `match_metrics` collection (which Bionic Scouting excludes from its normal export page).
+
 ## Requirements
 
 - Node.js 20+
