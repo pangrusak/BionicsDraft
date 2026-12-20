@@ -22,11 +22,18 @@ function scoutingSignals(profile) {
     const text = [fact.name, fact.notes].filter(Boolean).join(": ");
     if (text) records.push({ source: "pit", matchKey: null, text });
   }
-  return records.map((record) => ({
-    ...record,
-    positive: POSITIVE.test(record.text),
-    negative: NEGATIVE.test(record.text)
-  }));
+  return records.map((record) => {
+    // Negated issue phrases are positive evidence, not simultaneous positive and negative signals.
+    const negativeText = record.text
+      .replace(/\\b(?:no|without|zero)\\s+(?:any\\s+)?(?:issues?|failures?|problems?)\\b/gi, " ")
+      .replace(/\\b(?:did|does|has|have) not (?:fail|break|disconnect|overheat)\\b/gi, " ")
+      .replace(/\\bnever (?:failed|broke|broken)\\b/gi, " ");
+    return {
+      ...record,
+      positive: POSITIVE.test(record.text),
+      negative: NEGATIVE.test(negativeText)
+    };
+  });
 }
 
 function phaseStrength(team, medians) {
