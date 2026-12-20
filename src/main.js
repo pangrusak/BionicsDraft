@@ -27,6 +27,8 @@ const strategySummaryNode = document.querySelector("#strategy-summary");
 const strategyPrioritiesNode = document.querySelector("#strategy-priorities");
 const strategyCaveatNode = document.querySelector("#strategy-caveat");
 let scoutingProfiles = [];
+let lastEvaluation = null;
+const exportButton = document.querySelector("#export-report");
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
@@ -392,6 +394,8 @@ async function evaluateWithJev(eventKey, anchorNumber) {
     if (!response.ok) throw new Error(payload.error ?? "Jev request failed: " + response.status);
     renderJev(payload);
     renderAllianceAnalysis(payload.allianceAnalysis);
+    lastEvaluation = { eventKey, anchorTeam: anchorNumber, payload };
+    exportButton.disabled = false;
   } catch (error) {
     jevStatusNode.textContent = "Jev evaluation unavailable: " + error.message;
     jevSummaryNode.textContent = "The EPA baseline above is still available.";
@@ -428,6 +432,8 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  lastEvaluation = null;
+  exportButton.disabled = true;
   statusNode.textContent = "Loading event data...";
   teamsNode.replaceChildren();
   alliancesNode.replaceChildren();
@@ -459,6 +465,44 @@ form.addEventListener("submit", async (event) => {
     statusNode.textContent = `Error: ${error.message}`;
     summaryNode.textContent = "Could not calculate alliances.";
   }
+});
+
+
+exportButton.addEventListener("click", () => {
+  if (!lastEvaluation) return;
+  const report = {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    event: lastEvaluation.eventKey,
+    anchorTeam: lastEvaluation.anchorTeam,
+    model: lastEvaluation.payload.model || null,
+    selectedPair: lastEvaluation.payload.selectedPair || null,
+    rankedPairs: lastEvaluation.payload.rankedPairs || [],
+    confidence: lastEvaluation.payload.confidence ?? null,
+    clearBestProbability: lastEvaluation.payload.clearBestProbability ?? null,
+    allianceQuality: lastEvaluation.payload.allianceQuality ?? null,
+    candidateCount: lastEvaluation.payload.candidateCount ?? null,
+    totalPairCount: lastEvaluation.payload.totalPairCount ?? null,
+    dominatedPairCount: lastEvaluation.payload.dominatedPairCount ?? null,
+    matchCalibration: lastEvaluation.payload.matchCalibration || null,
+    allianceAnalysis: lastEvaluation.payload.allianceAnalysis || null,
+    scoutingProfiles,
+    usage: lastEvaluation.payload.usage || null,
+    limitations: [
+      "Jev selection probabilities are not match-win probabilities or calibrated accuracy.",
+      "Subjective scouting signals are not measured failure rates.",
+      "Historical EPA and RP are context, not guarantees of match performance."
+    ]
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `bionicsdraft-${lastEvaluation.eventKey}-team-${lastEvaluation.anchorTeam}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 });
 
 initializeYears();
