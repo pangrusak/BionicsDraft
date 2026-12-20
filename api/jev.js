@@ -1,4 +1,4 @@
-import { fetchFirstEventData } from './_first.js';
+import { fetchFirstEventData } from '../src/first-api.js';
 import {
   buildChoiceQuestion,
   buildFinalJevQuestions,
