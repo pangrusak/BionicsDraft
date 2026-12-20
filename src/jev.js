@@ -36,12 +36,16 @@ export function buildJevRequest(teams, anchorNumber) {
       const first = candidateTeams[i];
       const second = candidateTeams[j];
       const key = `team_${first.team}_${second.team}`;
-      const describe = (team) => DIMENSIONS
-        .map(({ key: metricKey, label }) => {
-          const value = metric(team, metricKey);
-          return value === null ? null : `${label}: ${value}`;
-        })
-        .filter(Boolean).join(', ');
+      const describe = (team) => {
+        const values = DIMENSIONS
+          .map(({ key: metricKey, label }) => {
+            const value = metric(team, metricKey);
+            return value === null ? null : `${label}: ${value}`;
+          })
+          .filter(Boolean);
+        if (team.record) values.push(`event record: ${team.record}`);
+        return values.join(', ');
+      };
       candidatePairs.push({ key, first, second });
       criteria[key] = `${teamLabel(first)} [${describe(first)}] + ${teamLabel(second)} [${describe(second)}]`;
     }
