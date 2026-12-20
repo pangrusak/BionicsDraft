@@ -4,7 +4,7 @@
 
 **Goal:** Add a server-side Jev decision that ranks complementary two-partner combinations around the selected anchor using event performance evidence.
 
-**Architecture:** Keep TBA/Statbotics ingestion unchanged. Build a bounded candidate set from the top five teams in each available EPA dimension (total, auto, teleop, endgame, and event rank), submit all unique pairs in one TypeSafe System One Choice request, then display Jev's probability distribution. Keep the API key exclusively in the Vercel function environment.
+**Architecture:** Keep TBA/Statbotics ingestion unchanged. Build a bounded candidate set from the top four teams in each available EPA dimension (total, auto, teleop, endgame, and event rank), submit all unique pairs in one TypeSafe System One Choice request, then display Jev's probability distribution. Keep the API key exclusively in the Vercel function environment.
 
 **Tech Stack:** Existing vanilla JavaScript and Vercel Node functions; Node built-in fetch and node:test; TypeSafe System One REST API.
 
@@ -34,7 +34,7 @@
 
 **Interfaces:**
 - `buildJevRequest(teams, anchorNumber)` returns `{ state, questions, candidatePairs }` or throws a validation error.
-- Candidate pairs are bounded to 255 and selected from top-five lists across total, auto, teleop, endgame, and rank.
+- Candidate pairs are bounded to 255 and selected from top-four lists across total, auto, teleop, endgame, and rank.
 
 - [ ] Write tests for diverse candidate inclusion, anchor exclusion, option bound, and missing anchor.
 - [ ] Run tests and confirm the expected failures.
