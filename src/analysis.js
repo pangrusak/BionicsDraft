@@ -45,6 +45,59 @@ function phaseStrength(team, medians) {
   }));
 }
 
+function summarizeObjectiveMetrics(profile) {
+  const records = Array.isArray(profile?.objectiveMetricRecords) ? profile.objectiveMetricRecords : [];
+  const numeric = new Map();
+  const boolean = new Map();
+  const categorical = new Map();
+  const matches = new Set();
+  for (const record of records) {
+    if (record.matchKey) matches.add(record.matchKey);
+    for (const [key, value] of Object.entries(record.numericValues || {})) {
+      if (!finite(value)) continue;
+      if (!numeric.has(key)) numeric.set(key, []);
+      numeric.get(key).push(value);
+    }
+    for (const [key, value] of Object.entries(record.booleanValues || {})) {
+      if (typeof value !== "boolean") continue;
+      if (!boolean.has(key)) boolean.set(key, []);
+      boolean.get(key).push(value);
+    }
+    for (const [key, value] of Object.entries(record.textValues || {})) {
+      if (!value) continue;
+      if (!categorical.has(key)) categorical.set(key, new Map());
+      const counts = categorical.get(key);
+      counts.set(value, (counts.get(value) || 0) + 1);
+    }
+  }
+  const numericSummary = Object.fromEntries([...numeric.entries()].map(([key, values]) => {
+    const average = mean(values);
+    const variance = values.length > 1
+      ? values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (values.length - 1) : null;
+    return [key, {
+      count: values.length,
+      mean: Number(average.toFixed(2)),
+      standardDeviation: variance == null ? null : Number(Math.sqrt(variance).toFixed(2)),
+      min: Math.min(...values),
+      max: Math.max(...values)
+    }];
+  }));
+  const booleanSummary = Object.fromEntries([...boolean.entries()].map(([key, values]) => [
+    key, { count: values.length, trueCount: values.filter(Boolean).length, trueRate: Number((values.filter(Boolean).length / values.length).toFixed(3)) }
+  ]));
+  const categoricalSummary = Object.fromEntries([...categorical.entries()].map(([key, counts]) => [
+    key, Object.fromEntries(counts)
+  ]));
+  return {
+    recordCount: records.length,
+    matchCount: matches.size,
+    numeric: numericSummary,
+    boolean: booleanSummary,
+    categorical: categoricalSummary,
+    caveat: "Per-team objective scout records. Metrics and definitions vary by season; rates use only records containing that field. This is observed performance, not guaranteed future capability."
+  };
+}
+
 function reliabilityEvidence(profile, team) {
   const signals = scoutingSignals(profile);
   const positive = signals.filter((item) => item.positive && !item.negative).length;
@@ -59,6 +112,7 @@ function reliabilityEvidence(profile, team) {
   const epaCoefficientOfVariation = finite(epaMean) && epaMean > 0 && finite(epaSd)
     ? Number((epaSd / epaMean).toFixed(3)) : null;
   return {
+    objectiveMetrics: summarizeObjectiveMetrics(profile),
     subjectiveSignals: signals.length,
     positiveSignals: positive,
     negativeSignals: negative,
