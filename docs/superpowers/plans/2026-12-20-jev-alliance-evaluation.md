@@ -69,4 +69,4 @@
 - [ ] Call `/api/jev` after event data loads; keep baseline results if Jev fails.
 - [ ] Render top probabilities, selected pair, model, and a clear advisory/uncertainty note.
 - [ ] Verify syntax and the full test suite.
-- [ ] Commit directly to `main`.
+- [x] Commit directly to `main`.
