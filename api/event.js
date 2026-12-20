@@ -1,4 +1,4 @@
-import { fetchFirstEventData } from './_first.js';
+import { fetchFirstEventData } from '../src/first-api.js';
 
 const STATBOTICS_BASE = "https://api-statbotics.popcornpenguins.com/v3";
 const TBA_BASE = "https://www.thebluealliance.com/api/v3";
