@@ -1,5 +1,5 @@
 import { fetchFirstEventData } from '../src/first-api.js';
-import { analyzeAlliance } from '../src/analysis.js';
+import { analyzeAlliance, summarizeObjectiveMetrics } from '../src/analysis.js';
 import {
   buildChoiceQuestion,
   buildFinalJevQuestions,
@@ -197,6 +197,13 @@ export default async function handler(req, res) {
         .map((profile) => ({
           team: Number(profile.team),
           subjectiveObservationCount: Math.min(500, Math.max(0, Number(profile.subjectiveObservationCount) || 0)),
+          objectiveMetricMatchCount: Math.min(500, Math.max(0, Number(profile.objectiveMetricMatchCount) || 0)),
+          objectiveMetricRecords: (Array.isArray(profile.objectiveMetricRecords) ? profile.objectiveMetricRecords : []).slice(0, 40).map((record) => ({
+            matchKey: String(record.matchKey || "").slice(0, 60),
+            numericValues: Object.fromEntries(Object.entries(record.numericValues || {}).filter(([key, value]) => key.length <= 60 && typeof value === "number" && Number.isFinite(value)).slice(0, 30)),
+            booleanValues: Object.fromEntries(Object.entries(record.booleanValues || {}).filter(([key, value]) => key.length <= 60 && typeof value === "boolean").slice(0, 30)),
+            textValues: Object.fromEntries(Object.entries(record.textValues || {}).filter(([key, value]) => key.length <= 60 && typeof value === "string").slice(0, 20).map(([key, value]) => [key, value.slice(0, 100)]))
+          })),
           observedMatchCount: Math.min(500, Math.max(0, Number(profile.observedMatchCount) || 0)),
           observations: (Array.isArray(profile.observations) ? profile.observations : []).slice(0, 20).map((item) => ({
             matchKey: String(item.matchKey || "").slice(0, 40),
@@ -220,10 +227,14 @@ export default async function handler(req, res) {
           } : null
         }))
       : [];
+    const jevScoutingProfiles = scoutingProfiles.map((profile) => {
+      const { objectiveMetricRecords, ...qualitativeProfile } = profile;
+      return { ...qualitativeProfile, objectiveMetrics: summarizeObjectiveMetrics({ objectiveMetricRecords }) };
+    });
     const request = buildJevRequest(eventData.teams, anchorTeam, {
       eventKey: event,
       matchCalibration: eventData.matchCalibration,
-      scoutingProfiles,
+      scoutingProfiles: jevScoutingProfiles,
       firstEventsApi: { configured: eventData.first.configured, available: eventData.first.available, errors: eventData.first.errors || [] }
     });
     request.state.dataMethodology.firstEventsApi = {
