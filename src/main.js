@@ -359,7 +359,14 @@ function renderAllianceAnalysis(analysis) {
   } else {
     strategySummaryNode.textContent = "Strategy brief for " + (strategy.matchKey || ("qualification match " + strategy.matchNumber))
       + " (" + (strategy.alliance || "alliance") + "). Opponents: "
-      + (strategy.opponents || []).map((team) => team.team + " " + team.name).join(", ");
+      + (strategy.opponents || []).map((team) => team.team + " " + team.name).join(", ")
+      + ". Phase matchup: " + (strategy.phaseComparisons || []).map((item) =>
+        item.phase + " " + item.edge + " (ours " + (item.own ?? "n/a") + ", theirs " + (item.opponent ?? "n/a") + ")"
+      ).join("; ")
+      + (strategy.rankingPointContext
+        ? ". Historical RP/match averages: ours " + (strategy.rankingPointContext.ownAllianceAverageRpPerMatch ?? "n/a")
+          + ", opponents " + (strategy.rankingPointContext.opponentAverageRpPerMatch ?? "n/a") + "."
+        : "");
     for (const priority of strategy.priorities || []) {
       const item = document.createElement("li");
       item.textContent = priority;
