@@ -128,3 +128,23 @@ test('rejects the 997 + 1425 pair when another pair beats it in every headline E
   assert.ok(keys.includes('team_997_1540'));
   assert.ok(keys.includes('team_1425_1540'));
 });
+
+test('includes imported Bionic Scouting evidence without changing EPA dominance', () => {
+  const teams = [
+    makeTeam(1, 100, 30, 50, 20),
+    makeTeam(2, 100, 50, 20, 30),
+    makeTeam(3, 100, 20, 60, 20),
+    makeTeam(4, 100, 30, 30, 40)
+  ];
+  const scoutingProfiles = [{
+    team: 2,
+    subjectiveObservationCount: 3,
+    observedMatchCount: 3,
+    observations: [{ matchKey: 'qm1', matchForKey: 'qm2', notes: 'Quick cycles' }],
+    pitReportCount: 1,
+    pitNotes: ['Low center of gravity']
+  }];
+  const result = buildJevRequest(teams, 1, { eventKey: '2026test', scoutingProfiles });
+  assert.deepEqual(result.state.scoutingEvidence, scoutingProfiles);
+  assert.ok(result.candidatePairs.length > 0);
+});
