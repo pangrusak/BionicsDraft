@@ -12,10 +12,10 @@ function responseRecorder() {
 }
 
 const teamEvents = [
-  { team: 2471, team_name: 'Mean Machine', epa: { total_points: 90, breakdown: { total_points: 90, auto_points: 20, teleop_points: 55, endgame_points: 15, auto_fuel: 20, teleop_fuel: 55, endgame_fuel: 15 } }, record: { qual: { wins: 8, losses: 4, ties: 0, count: 12, winrate: 0.667, rps: 38, rps_per_match: 3.16, rank: 4, num_teams: 4 } } },
-  { team: 1114, team_name: 'Partner A', epa: { total_points: 100, breakdown: { total_points: 100, auto_points: 30, teleop_points: 50, endgame_points: 20, auto_fuel: 30, teleop_fuel: 50, endgame_fuel: 20 } }, record: { qual: { wins: 10, losses: 2, ties: 0, count: 12, winrate: 0.833, rps: 45, rps_per_match: 3.75, rank: 1, num_teams: 4 } } },
-  { team: 2974, team_name: 'Partner B', epa: { total_points: 80, breakdown: { total_points: 80, auto_points: 10, teleop_points: 50, endgame_points: 20, auto_fuel: 10, teleop_fuel: 50, endgame_fuel: 20 } }, record: { qual: { wins: 8, losses: 4, ties: 0, count: 12, winrate: 0.667, rps: 36, rps_per_match: 3, rank: 2, num_teams: 4 } } },
-  { team: 4909, team_name: 'Partner C', epa: { total_points: 70, breakdown: { total_points: 70, auto_points: 15, teleop_points: 35, endgame_points: 20, auto_fuel: 15, teleop_fuel: 35, endgame_fuel: 20 } }, record: { qual: { wins: 6, losses: 6, ties: 0, count: 12, winrate: 0.5, rps: 30, rps_per_match: 2.5, rank: 3, num_teams: 4 } } }
+  { team: 2471, year: 2026, team_name: 'Mean Machine', epa: { total_points: 90, breakdown: { total_points: 90, auto_points: 20, teleop_points: 55, endgame_points: 15, auto_fuel: 20, teleop_fuel: 55, endgame_fuel: 15 } }, record: { qual: { wins: 8, losses: 4, ties: 0, count: 12, winrate: 0.667, rps: 38, rps_per_match: 3.16, rank: 4, num_teams: 4 } } },
+  { team: 1114, year: 2026, team_name: 'Partner A', epa: { total_points: 100, breakdown: { total_points: 100, auto_points: 30, teleop_points: 50, endgame_points: 20, auto_fuel: 30, teleop_fuel: 50, endgame_fuel: 20 } }, record: { qual: { wins: 10, losses: 2, ties: 0, count: 12, winrate: 0.833, rps: 45, rps_per_match: 3.75, rank: 1, num_teams: 4 } } },
+  { team: 2974, year: 2026, team_name: 'Partner B', epa: { total_points: 80, breakdown: { total_points: 80, auto_points: 10, teleop_points: 50, endgame_points: 20, auto_fuel: 10, teleop_fuel: 50, endgame_fuel: 20 } }, record: { qual: { wins: 8, losses: 4, ties: 0, count: 12, winrate: 0.667, rps: 36, rps_per_match: 3, rank: 2, num_teams: 4 } } },
+  { team: 4909, year: 2026, team_name: 'Partner C', epa: { total_points: 70, breakdown: { total_points: 70, auto_points: 15, teleop_points: 35, endgame_points: 20, auto_fuel: 15, teleop_fuel: 35, endgame_fuel: 20 } }, record: { qual: { wins: 6, losses: 6, ties: 0, count: 12, winrate: 0.5, rps: 30, rps_per_match: 2.5, rank: 3, num_teams: 4 } } }
 ];
 
 const tbaTeams = teamEvents.map((team) => ({ key: 'frc' + team.team, nickname: team.team_name }));
@@ -130,6 +130,8 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
     assert.ok(calls.some((call) => call.url.includes('/team_events?event=2026orore')));
     const jevCall = calls.find((call) => call.url === 'https://api.typesafe.ai/v1/systemone');
     const request = JSON.parse(jevCall.options.body);
+    assert.equal(request.state.event, '2026orore');
+    assert.equal(request.state.season, 2026);
     assert.ok(request.state.dataMethodology.dominanceDimensions.includes('auto_points'));
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).epaBreakdown.auto_fuel, 20);
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).matchStats.dqCount, 1);
