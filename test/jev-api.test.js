@@ -130,7 +130,8 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
     assert.ok(calls.some((call) => call.url.includes('/team_events?event=2026orore')));
     const jevCall = calls.find((call) => call.url === 'https://api.typesafe.ai/v1/systemone');
     const request = JSON.parse(jevCall.options.body);
-    assert.ok(request.state.dataMethodology.dominanceDimensions.includes('auto_fuel'));
+    assert.ok(request.state.dataMethodology.dominanceDimensions.includes('auto_points'));
+    assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).epaBreakdown.auto_fuel, 20);
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).matchStats.dqCount, 1);
     assert.ok(request.questions.best_pair.criteria.insufficient_evidence);
   } finally {
