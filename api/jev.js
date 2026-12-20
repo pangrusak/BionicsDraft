@@ -1,6 +1,5 @@
 import { fetchFirstEventData } from '../src/first-api.js';
 import { analyzeAlliance } from '../src/analysis.js';
-import { analyzeAlliance } from '../src/analysis.js';
 import {
   buildChoiceQuestion,
   buildFinalJevQuestions,
