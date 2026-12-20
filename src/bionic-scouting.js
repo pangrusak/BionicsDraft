@@ -55,7 +55,13 @@ function parseExport(text, filename = "") {
   const collection = collectionFromName(filename)
     || collectionFromName(Object.keys(records[0] || {}).join(" "));
   if (!collection) throw new Error("Could not identify this Bionic Scouting export. Use a match_subjective or pit_scouting export.");
-  records = records.map((record) => {\n    if (typeof record.facts === "string" && record.facts.trim()) {\n      try { record.facts = JSON.parse(record.facts); } catch { record.facts = []; }\n    }\n    return record;\n  });\n  return { collection, records };
+  records = records.map((record) => {
+    if (typeof record.facts === "string" && record.facts.trim()) {
+      try { record.facts = JSON.parse(record.facts); } catch { record.facts = []; }
+    }
+    return record;
+  });
+  return { collection, records };
 }
 
 function cleanText(value, limit = 1200) {
