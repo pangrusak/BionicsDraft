@@ -86,6 +86,38 @@
         <p class="note">Only pairs dominated across all four headline EPA metrics (total, auto, teleop, and endgame) are removed. Detailed game-specific scoring components and RP estimates still go to Jev, but do not drive this filter. Jev's selection probabilities are not match-win probabilities or calibrated accuracy. Match scores are alliance-level and cannot establish individual robot reliability. Use this as a scouting shortlist, then validate with direct scouting.</p>
       </section>
 
+      <section id="alliance-analysis">
+        <h2>Alliance role compatibility</h2>
+        <p id="role-summary">Load a Jev recommendation to compare the three teams' relative scoring profiles.</p>
+        <table>
+          <thead><tr><th>Team</th><th>Auto vs event</th><th>Teleop vs event</th><th>Endgame vs event</th><th>Suggested emphasis</th></tr></thead>
+          <tbody id="role-analysis"></tbody>
+        </table>
+        <p id="role-overlap" class="note"></p>
+      </section>
+
+      <section>
+        <h2>Reliability and consistency evidence</h2>
+        <p class="note">This panel reports explicit language in imported scouting notes and the available EPA spread proxy. It is not a measured robot failure rate. Missing reports are not failures.</p>
+        <table>
+          <thead><tr><th>Team</th><th>Observed matches</th><th>Pit reports</th><th>Positive signals</th><th>Issue signals</th><th>EPA variation</th><th>Evidence assessment</th></tr></thead>
+          <tbody id="reliability-analysis"></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Scout disagreement detection</h2>
+        <p id="disagreement-summary">Conflicting notes will appear here when imported reports disagree.</p>
+        <div id="disagreement-analysis"></div>
+      </section>
+
+      <section>
+        <h2>Qualification match strategy</h2>
+        <p id="strategy-summary">A strategy brief will appear when an upcoming qualification match for the anchor is available.</p>
+        <ul id="strategy-priorities"></ul>
+        <p id="strategy-caveat" class="note"></p>
+      </section>
+
       <section>
         <h2>Event teams</h2>
         <table>
