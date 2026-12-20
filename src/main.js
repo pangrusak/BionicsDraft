@@ -36,8 +36,23 @@ async function loadEvents(year) {
     // and Preseason events from the default competition list.
     const officialEventTypes = new Set([0, 1, 2, 3, 5]);
     const allEvents = payload.events ?? [];
+    // Use the user's local calendar week (Sunday through Saturday).
+    const today = new Date();
+    const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    const toDateKey = (date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const weekStartKey = toDateKey(weekStart);
+    const weekEndKey = toDateKey(weekEnd);
     const events = allEvents
-      .filter((event) => officialEventTypes.has(event.event_type))
+      .filter((event) => {
+        if (!officialEventTypes.has(event.event_type)) return false;
+        const start = event.start_date ?? "";
+        const end = event.end_date ?? start;
+        return start && end && start <= weekEndKey && end >= weekStartKey;
+      })
       .sort((a, b) => (a.start_date ?? "").localeCompare(b.start_date ?? ""));
     for (const event of events) {
       const option = document.createElement("option");
@@ -46,10 +61,9 @@ async function loadEvents(year) {
       option.textContent = `${event.name ?? event.key}${location ? ` — ${location}` : ""} (${event.key})`;
       eventSelect.append(option);
     }
-    const hiddenCount = allEvents.length - events.length;
     eventListStatus.textContent = events.length
-      ? `Found ${events.length} official events for ${year}.${hiddenCount ? ` Hid ${hiddenCount} preseason, offseason, and other events.` : ""}`
-      : `No official events found for ${year}. You can enter an event ID manually.`;
+      ? `Found ${events.length} official events this week (${weekStartKey} to ${weekEndKey}).`
+      : `No official events this week (${weekStartKey} to ${weekEndKey}). You can enter an event ID manually.`;
   } catch (error) {
     eventSelect.replaceChildren(new Option("Event list unavailable", ""));
     eventListStatus.textContent = `Could not load event list: ${error.message}. You can still enter an event ID manually.`;
