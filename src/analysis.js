@@ -153,7 +153,9 @@ export function analyzeAlliance({ teams = [], anchorTeam, partnerTeams = [], sco
     const alliances = match.alliances || {};
     const teamsInMatch = ["red", "blue"].flatMap((side) => (alliances[side]?.team_keys || []).map((key) => Number(String(key).replace(/^frc/i, ""))));
     const hasAnchor = teamsInMatch.includes(Number(anchorTeam));
-    const scoreMissing = !finite(match.alliances?.red?.score) || !finite(match.alliances?.blue?.score);
+    const redScore = match.alliances?.red?.score;
+    const blueScore = match.alliances?.blue?.score;
+    const scoreMissing = !finite(redScore) || !finite(blueScore) || redScore < 0 || blueScore < 0;
     return hasAnchor && scoreMissing;
   }).sort((a, b) => (a.match_number || 0) - (b.match_number || 0));
   const nextMatch = upcoming[0] || null;
