@@ -258,7 +258,7 @@ form.addEventListener("submit", async (event) => {
 
     renderTeams(teams);
     renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
-    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.`;
+    const firstStatus = payload.first?.available ? " FIRST Events data loaded." : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";\n    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
     await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
