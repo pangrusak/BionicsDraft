@@ -293,6 +293,8 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       'Use event-level Statbotics prediction calibration error to temper confidence in projected scores; do not turn an event-wide bias into a pair-specific advantage.',
       'Use qualification rank, qualification record, RP rate, elimination record, match sample size, and DQ flags as supporting evidence, not as proof of robot reliability.',
       'Use imported Bionic Scouting pit reports and strategist notes as direct qualitative evidence. Consider the number of distinct observed matches and reports when weighing confidence.',
+      'Use imported objective Bionic Scouting match metrics when available. Compare only fields present in the season-specific export, respect each metric sample count, and do not compare different seasons or reinterpret a field without its schema definition.',
+      'Objective scouting counts are per-team observations and can support consistency analysis. Do not treat an unrecorded field as zero, and do not infer a mechanism failure from a low score alone.',
       'Scouting notes are subjective observations, not verified measurements. Do not turn vague notes into numeric scoring estimates or infer a failure from missing observations.',
       'Do not assume that two teams with similar profiles are incompatible. Redundancy can be useful if it raises total output.',
       'Do not invent robot capabilities, role fit, defense, cycle speed, driver skill, or reliability that are not represented in the supplied evidence.',
