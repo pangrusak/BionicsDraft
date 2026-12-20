@@ -1,0 +1,61 @@
+body {
+  margin: 24px;
+  font-family: Arial, sans-serif;
+  color: #111;
+  background: #fff;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+}
+
+input, button {
+  padding: 7px;
+  font: inherit;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0 28px;
+  font-size: 14px;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 7px;
+  text-align: left;
+}
+
+th {
+  background: #eee;
+}
+
+section {
+  margin-top: 28px;
+  overflow-x: auto;
+}
+
+#error {
+  color: #a00;
+}
+
+footer {
+  margin-top: 40px;
+  color: #555;
+  font-size: 13px;
+}
