@@ -30,6 +30,7 @@ function collectionFromName(name) {
   const lower = String(name || "").toLowerCase();
   if (lower.includes("match_subjective") || lower.includes("match-subjective")) return "match_subjective";
   if (lower.includes("pit_scouting") || lower.includes("pit-scouting")) return "pit_scouting";
+  if (lower.includes("match_metrics") || lower.includes("match-metrics")) return "match_metrics";
   if (lower.includes("matches")) return "matches";
   return null;
 }
@@ -54,7 +55,7 @@ function parseExport(text, filename = "") {
   if (!Array.isArray(records) || !records.length) throw new Error("No scouting records were found in this export.");
   const collection = collectionFromName(filename)
     || collectionFromName(Object.keys(records[0] || {}).join(" "));
-  if (!collection) throw new Error("Could not identify this Bionic Scouting export. Use a match_subjective or pit_scouting export.");
+  if (!collection) throw new Error("Could not identify this Bionic Scouting export. Use a match_subjective, pit_scouting, or match_metrics export.");
   records = records.map((record) => {
     if (typeof record.facts === "string" && record.facts.trim()) {
       try { record.facts = JSON.parse(record.facts); } catch { record.facts = []; }
@@ -70,11 +71,11 @@ function cleanText(value, limit = 1200) {
 
 export function normalizeBionicScoutingExports(exports, eventKey) {
   const profiles = new Map();
-  const stats = { files: exports.length, subjectiveRecords: 0, pitReports: 0, skippedOtherEvent: 0, skippedInvalid: 0 };
+  const stats = { files: exports.length, subjectiveRecords: 0, pitReports: 0, objectiveMetricRecords: 0, skippedDraftMetrics: 0, skippedOtherEvent: 0, skippedInvalid: 0 };
   const getProfile = (team) => {
     if (!profiles.has(team)) profiles.set(team, {
       team, subjectiveObservationCount: 0, observedMatches: [], observations: [],
-      pitReportCount: 0, pitNotes: [], pitFacts: []
+      pitReportCount: 0, pitNotes: [], pitFacts: [], objectiveMetricRecords: []
     });
     return profiles.get(team);
   };
@@ -103,6 +104,27 @@ export function normalizeBionicScoutingExports(exports, eventKey) {
           profile.observedMatches.push(matchKey);
         }
         if (notes || facts.length) profile.observations.push({ matchKey, matchForKey, notes, facts });
+      } else if (item.collection === "match_metrics") {
+        if (record.submitted === false || String(record.submitted).toLowerCase() === "false") {
+          stats.skippedDraftMetrics++;
+          continue;
+        }
+        stats.objectiveMetricRecords++;
+        const numericValues = {};
+        const booleanValues = {};
+        const textValues = {};
+        for (const [key, raw] of Object.entries(record)) {
+          if (/^(createdAt|updatedAt|teamNumber|team_number|eventMatchTeamKey|eventKey|event_key|matchKey|match_key|scoutName|scout_name|submitted|order|_id|_rev)$/i.test(key)) continue;
+          if (typeof raw === "number" && Number.isFinite(raw)) numericValues[key] = raw;
+          else if (typeof raw === "boolean") booleanValues[key] = raw;
+          else if (typeof raw === "string" && /^-?\d+(?:\.\d+)?$/.test(raw.trim())) numericValues[key] = Number(raw);
+          else if (typeof raw === "string" && raw.trim()) textValues[key] = cleanText(raw, 100);
+        }
+        profile.objectiveMetricRecords.push({
+          matchKey: cleanText(record.matchKey ?? record.match_key, 60),
+          scoutName: cleanText(record.scoutName ?? record.scout_name, 80),
+          numericValues, booleanValues, textValues
+        });
       } else if (item.collection === "pit_scouting") {
         stats.pitReports++;
         profile.pitReportCount++;
@@ -127,6 +149,8 @@ export function normalizeBionicScoutingExports(exports, eventKey) {
     observations: profile.observations.slice(0, 20),
     pitNotes: profile.pitNotes.slice(0, 5),
     pitFacts: profile.pitFacts.slice(0, 20),
+    objectiveMetricRecords: profile.objectiveMetricRecords.slice(0, 40),
+    objectiveMetricMatchCount: new Set(profile.objectiveMetricRecords.map((item) => item.matchKey).filter(Boolean)).size,
     observedMatchCount: profile.observedMatches.length
   })).sort((a, b) => a.team - b.team);
   return { profiles: normalized, stats };
