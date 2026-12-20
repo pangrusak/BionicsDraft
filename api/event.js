@@ -1,3 +1,5 @@
+import { fetchFirstEventData } from './_first.js';
+
 const STATBOTICS_BASE = "https://api-statbotics.popcornpenguins.com/v3";
 const TBA_BASE = "https://www.thebluealliance.com/api/v3";
 
@@ -28,11 +30,12 @@ export default async function handler(req, res) {
 
   try {
     const headers = { "X-TBA-Auth-Key": tbaKey };
-    const [teamEvents, statboticsMatches, tbaTeams, tbaMatches] = await Promise.all([
+    const [teamEvents, statboticsMatches, tbaTeams, tbaMatches, first] = await Promise.all([
       getJson(`${STATBOTICS_BASE}/team_events?event=${encodeURIComponent(event)}&limit=1000`),
       getJson(`${STATBOTICS_BASE}/matches?event=${encodeURIComponent(event)}&limit=1000`),
       getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/teams/simple`, { headers }),
-      getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/matches/simple`, { headers })
+      getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/matches/simple`, { headers }),
+      fetchFirstEventData(event)
     ]);
 
     res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
