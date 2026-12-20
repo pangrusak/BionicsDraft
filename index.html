@@ -38,6 +38,12 @@
         <button type="submit">Load event</button>
       </form>
 
+      <section class="scouting-import">
+        <h2>Bionic Scouting data</h2>
+        <p class="note">Import <code>match_subjective</code> and <code>pit_scouting</code> CSV or JSON exports from Bionic Scouting. For Export All ZIPs, extract the files first. Records from other events are ignored.</p>
+        <label>Scouting export files <input id="scouting-files" type="file" accept=".csv,.json,application/json,text/csv" multiple /></label>
+        <p id="scouting-status" role="status">No scouting data imported.</p>
+      </section>
       <p id="event-list-status" role="status"></p>
       <p id="status" role="status">Choose an event or enter an event ID.</p>
 
