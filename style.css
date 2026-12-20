@@ -59,3 +59,14 @@ footer {
   color: #555;
   font-size: 13px;
 }
+
+
+.note {
+  color: #555;
+  font-size: 13px;
+}
+
+.jev-selected {
+  font-weight: bold;
+  background: #f1f6ff;
+}
