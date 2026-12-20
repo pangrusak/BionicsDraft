@@ -41,7 +41,7 @@ test('keeps trade-off candidates instead of collapsing to total EPA alone', () =
 
 test('normalizes game-specific EPA, qualification records, and TBA DQ observations', () => {
   const teamEvents = [{
-    team: 2471, team_name: 'Mean Machine',
+    team: 2471, year: 2026, team_name: 'Mean Machine',
     epa: {
       total_points: 131.87,
       breakdown: {
@@ -66,6 +66,7 @@ test('normalizes game-specific EPA, qualification records, and TBA DQ observatio
   }];
   const [team] = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches);
   assert.equal(team.name, 'Mean Machine');
+  assert.equal(team.year, 2026);
   assert.equal(team.epaBreakdown.auto_fuel, 41.35);
   assert.equal(team.qualRecord.rpsPerMatch, 3.1667);
   assert.equal(team.elimRecord.alliance, 'Alliance 2');
