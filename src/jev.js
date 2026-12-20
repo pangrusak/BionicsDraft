@@ -298,7 +298,7 @@ export function buildChoiceQuestion(candidatePairs, includeInsufficient = false)
   }
   return {
     type: 'choice',
-    instructions: 'Which two-team partner combination creates the strongest three-team alliance with the anchor? Compare the complete supplied evidence, including total and phase EPA, REBUILT-specific scoring components, RP estimates, anchor weaknesses, qualification results, elimination results, and match observations. Do not optimize only one metric. Do not invent missing information. Choose insufficient_evidence when no defensible preference is supported.',
+    instructions: 'Which two-team partner combination creates the strongest three-team alliance with the anchor? Compare the complete supplied evidence, including total and phase EPA, season-specific game scoring components, RP estimates, anchor weaknesses, qualification results, elimination results, and match observations. Do not optimize only one metric. Do not invent missing information. Choose insufficient_evidence when no defensible preference is supported.',
     criteria
   };
 }
