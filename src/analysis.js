@@ -70,7 +70,10 @@ export function summarizeObjectiveMetrics(profile) {
       counts.set(value, (counts.get(value) || 0) + 1);
     }
   }
-  const numericSummary = Object.fromEntries([...numeric.entries()].map(([key, values]) => {
+  const numericEntries = [...numeric.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 16);
+  const booleanEntries = [...boolean.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 8);
+  const categoricalEntries = [...categorical.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 8);
+  const numericSummary = Object.fromEntries(numericEntries.map(([key, values]) => {
     const average = mean(values);
     const variance = values.length > 1
       ? values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (values.length - 1) : null;
@@ -82,10 +85,10 @@ export function summarizeObjectiveMetrics(profile) {
       max: Math.max(...values)
     }];
   }));
-  const booleanSummary = Object.fromEntries([...boolean.entries()].map(([key, values]) => [
+  const booleanSummary = Object.fromEntries(booleanEntries.map(([key, values]) => [
     key, { count: values.length, trueCount: values.filter(Boolean).length, trueRate: Number((values.filter(Boolean).length / values.length).toFixed(3)) }
   ]));
-  const categoricalSummary = Object.fromEntries([...categorical.entries()].map(([key, counts]) => [
+  const categoricalSummary = Object.fromEntries(categoricalEntries.map(([key, counts]) => [
     key, Object.fromEntries(counts)
   ]));
   return {
@@ -94,7 +97,10 @@ export function summarizeObjectiveMetrics(profile) {
     numeric: numericSummary,
     boolean: booleanSummary,
     categorical: categoricalSummary,
-    caveat: "Per-team objective scout records. Metrics and definitions vary by season; rates use only records containing that field. This is observed performance, not guaranteed future capability."
+    availableNumericMetricCount: numeric.size,
+    availableBooleanMetricCount: boolean.size,
+    availableCategoricalMetricCount: categorical.size,
+    caveat: "Per-team objective scout records. Metrics and definitions vary by season; rates use only records containing that field. Up to 16 numeric, 8 boolean, and 8 categorical fields with the most samples are retained. This is observed performance, not guaranteed future capability."
   };
 }
 
