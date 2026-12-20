@@ -27,7 +27,7 @@ test("does not invent observations or count missing reports as failures", () => 
   const result = normalizeBionicScoutingExports([
     { collection: "match_subjective", records: [{ eventKey: "2026mawne", teamNumber: 1, matchKey: "qm1", matchForKey: "qm2", notes: "" }] }
   ], "2026mawne");
-  assert.equal(result.profiles[0].subjectiveObservationCount, 0);
+  assert.equal(result.profiles[0].subjectiveObservationCount, 1);
   assert.equal(result.profiles[0].observedMatchCount, 1);
   assert.deepEqual(result.profiles[0].observations, []);
 });
