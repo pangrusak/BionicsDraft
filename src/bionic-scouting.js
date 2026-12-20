@@ -86,13 +86,14 @@ export function normalizeBionicScoutingExports(exports, eventKey) {
       const profile = getProfile(team);
       if (item.collection === "match_subjective") {
         stats.subjectiveRecords++;
+        profile.subjectiveObservationCount++;
         const matchKey = cleanText(record.matchKey ?? record.match_key);
         const matchForKey = cleanText(record.matchForKey ?? record.match_for_key);
         const notes = cleanText(record.notes, 1800);
         const facts = Array.isArray(record.facts) ? record.facts
           .map((fact) => ({ name: cleanText(fact.name, 80), notes: cleanText(fact.notes, 300) }))
           .filter((fact) => fact.name || fact.notes) : [];
-        if (matchKey && matchForKey !== "match" && matchForKey !== "any" && !profile.observedMatches.includes(matchKey)) {
+        if (matchKey && !profile.observedMatches.includes(matchKey)) {
           profile.observedMatches.push(matchKey);
         }
         if (notes || facts.length) profile.observations.push({ matchKey, matchForKey, notes, facts });
