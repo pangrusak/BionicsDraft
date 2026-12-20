@@ -29,6 +29,7 @@ const strategyCaveatNode = document.querySelector("#strategy-caveat");
 let scoutingProfiles = [];
 let lastEvaluation = null;
 const exportButton = document.querySelector("#export-report");
+const exportCsvButton = document.querySelector("#export-shortlist-csv");
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
@@ -396,6 +397,7 @@ async function evaluateWithJev(eventKey, anchorNumber) {
     renderAllianceAnalysis(payload.allianceAnalysis);
     lastEvaluation = { eventKey, anchorTeam: anchorNumber, payload };
     exportButton.disabled = false;
+    exportCsvButton.disabled = false;
   } catch (error) {
     jevStatusNode.textContent = "Jev evaluation unavailable: " + error.message;
     jevSummaryNode.textContent = "The EPA baseline above is still available.";
@@ -434,6 +436,7 @@ form.addEventListener("submit", async (event) => {
 
   lastEvaluation = null;
   exportButton.disabled = true;
+  exportCsvButton.disabled = true;
   statusNode.textContent = "Loading event data...";
   teamsNode.replaceChildren();
   alliancesNode.replaceChildren();
@@ -467,6 +470,34 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+
+
+exportCsvButton.addEventListener("click", () => {
+  if (!lastEvaluation) return;
+  const columns = ["rank", "partner_1_team", "partner_1_name", "partner_2_team", "partner_2_name",
+    "combined_total_epa", "auto_epa", "teleop_epa", "endgame_epa", "jev_selection_probability"];
+  const cell = (value) => {
+    const text = value == null ? "" : String(value);
+    return /[",\\n\\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  const rows = (lastEvaluation.payload.rankedPairs || []).map((pair, index) => {
+    const profile = pair.profile || {};
+    return [
+      index + 1, pair.first?.team, pair.first?.name, pair.second?.team, pair.second?.name,
+      profile.total, profile.auto, profile.teleop, profile.endgame, pair.probability
+    ].map(cell).join(",");
+  });
+  const csv = [columns.join(","), ...rows].join("\\r\\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `bionicsdraft-${lastEvaluation.eventKey}-team-${lastEvaluation.anchorTeam}-shortlist.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+});
 
 exportButton.addEventListener("click", () => {
   if (!lastEvaluation) return;
