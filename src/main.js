@@ -1,3 +1,5 @@
+import { normalizeBionicScoutingExports, parseExport } from "./bionic-scouting.js";
+
 const form = document.querySelector("#event-form");
 const yearSelect = document.querySelector("#event-year");
 const eventSelect = document.querySelector("#event-select");
@@ -11,6 +13,9 @@ const summaryNode = document.querySelector("#alliance-summary");
 const jevStatusNode = document.querySelector("#jev-status");
 const jevSummaryNode = document.querySelector("#jev-summary");
 const jevAlliancesNode = document.querySelector("#jev-alliances");
+const scoutingFilesInput = document.querySelector("#scouting-files");
+const scoutingStatusNode = document.querySelector("#scouting-status");
+let scoutingProfiles = [];
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
@@ -225,7 +230,7 @@ async function evaluateWithJev(eventKey, anchorNumber) {
     const response = await fetch('/api/jev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: eventKey, anchorTeam: anchorNumber })
+      body: JSON.stringify({ event: eventKey, anchorTeam: anchorNumber, scoutingProfiles })
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? "Jev request failed: " + response.status);
@@ -235,6 +240,24 @@ async function evaluateWithJev(eventKey, anchorNumber) {
     jevSummaryNode.textContent = "The EPA baseline above is still available.";
   }
 }
+
+
+scoutingFilesInput.addEventListener("change", async () => {
+  const files = [...(scoutingFilesInput.files || [])];
+  if (!files.length) return;
+  try {
+    const exports = await Promise.all(files.map(async (file) => parseExport(await file.text(), file.name)));
+    const eventKey = customEventInput.value.trim() || eventSelect.value;
+    if (!eventKey) throw new Error("Choose or enter the event before importing scouting data.");
+    const result = normalizeBionicScoutingExports(exports, eventKey);
+    scoutingProfiles = result.profiles;
+    const { subjectiveRecords, pitReports, skippedOtherEvent, skippedInvalid } = result.stats;
+    scoutingStatusNode.textContent = `Imported ${subjectiveRecords} strategist observations and ${pitReports} pit reports for ${scoutingProfiles.length} teams. Skipped ${skippedOtherEvent} records from other events and ${skippedInvalid} invalid team records. Reload the event to run Jev with this evidence.`;
+  } catch (error) {
+    scoutingProfiles = [];
+    scoutingStatusNode.textContent = "Scouting import failed: " + error.message;
+  }
+});
 
 yearSelect.addEventListener("change", () => loadEvents(yearSelect.value));
 includeUnofficialInput.addEventListener("change", () => loadEvents(yearSelect.value));
