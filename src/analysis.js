@@ -54,6 +54,10 @@ function reliabilityEvidence(profile, team) {
   const dqCount = team?.matchStats?.dqCount;
   const observed = Number(profile?.observedMatchCount || matches.size);
   const sampleCount = observed + Number(profile?.pitReportCount || 0);
+  const epaMean = team?.epaStats?.mean;
+  const epaSd = team?.epaStats?.sd;
+  const epaCoefficientOfVariation = finite(epaMean) && epaMean > 0 && finite(epaSd)
+    ? Number((epaSd / epaMean).toFixed(3)) : null;
   return {
     subjectiveSignals: signals.length,
     positiveSignals: positive,
@@ -62,6 +66,9 @@ function reliabilityEvidence(profile, team) {
     distinctObservedMatches: observed,
     pitReports: Number(profile?.pitReportCount || 0),
     dqFlags: finite(dqCount) ? dqCount : null,
+    epaStandardDeviation: finite(epaSd) ? epaSd : null,
+    epaCoefficientOfVariation,
+    epaVariationNote: epaCoefficientOfVariation == null ? "EPA variability data unavailable." : "Event-level EPA spread proxy; not a robot reliability or failure rate.",
     sampleSize: sampleCount,
     assessment: !signals.length ? "insufficient scouting evidence"
       : negative > positive ? "scouting notes contain more explicit issue signals"
