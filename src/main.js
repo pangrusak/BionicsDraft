@@ -1,4 +1,8 @@
 const form = document.querySelector("#event-form");
+const yearSelect = document.querySelector("#event-year");
+const eventSelect = document.querySelector("#event-select");
+const customEventInput = document.querySelector("#custom-event-key");
+const eventListStatus = document.querySelector("#event-list-status");
 const statusNode = document.querySelector("#status");
 const teamsNode = document.querySelector("#teams");
 const alliancesNode = document.querySelector("#alliances");
@@ -6,6 +10,45 @@ const summaryNode = document.querySelector("#alliance-summary");
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
+
+function initializeYears() {
+  const currentYear = new Date().getFullYear();
+  for (let year = currentYear + 1; year >= 1992; year--) {
+    const option = document.createElement("option");
+    option.value = String(year);
+    option.textContent = String(year);
+    yearSelect.append(option);
+  }
+  yearSelect.value = String(currentYear);
+}
+
+async function loadEvents(year) {
+  eventSelect.replaceChildren(new Option("Loading events...", ""));
+  eventListStatus.textContent = `Loading ${year} events from The Blue Alliance...`;
+  try {
+    const response = await fetch(`/api/events?year=${encodeURIComponent(year)}`);
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
+
+    eventSelect.replaceChildren(new Option("Choose an event", ""));
+    const events = [...(payload.events ?? [])].sort((a, b) =>
+      (a.name ?? "").localeCompare(b.name ?? "")
+    );
+    for (const event of events) {
+      const option = document.createElement("option");
+      option.value = event.key;
+      const location = [event.city, event.state_prov, event.country].filter(Boolean).join(", ");
+      option.textContent = `${event.name ?? event.key}${location ? ` — ${location}` : ""} (${event.key})`;
+      eventSelect.append(option);
+    }
+    eventListStatus.textContent = events.length
+      ? `Found ${events.length} events for ${year}.`
+      : `No events found for ${year}. You can enter an event ID manually.`;
+  } catch (error) {
+    eventSelect.replaceChildren(new Option("Event list unavailable", ""));
+    eventListStatus.textContent = `Could not load event list: ${error.message}. You can still enter an event ID manually.`;
+  }
+}
 
 function getRecord(teamEvent) {
   const record = teamEvent.record?.qual ?? teamEvent.record ?? {};
@@ -34,16 +77,8 @@ function renderTeams(teams) {
   teamsNode.replaceChildren();
   for (const team of [...teams].sort((a, b) => a.team - b.team)) {
     const row = document.createElement("tr");
-    const values = [
-      team.team,
-      team.name || "—",
-      fixed(team.total),
-      fixed(team.auto),
-      fixed(team.teleop),
-      fixed(team.endgame),
-      team.rank ?? "—",
-      team.record
-    ];
+    const values = [team.team, team.name || "—", fixed(team.total), fixed(team.auto),
+      fixed(team.teleop), fixed(team.endgame), team.rank ?? "—", team.record];
     for (const value of values) {
       const cell = document.createElement("td");
       cell.textContent = value;
@@ -59,14 +94,11 @@ function rankPartners(teams, anchorNumber) {
 
   const candidates = teams.filter((team) => team.team !== anchorNumber);
   const combinations = [];
-
   for (let i = 0; i < candidates.length; i++) {
     for (let j = i + 1; j < candidates.length; j++) {
-      const first = candidates[i];
-      const second = candidates[j];
+      const first = candidates[i], second = candidates[j];
       combinations.push({
-        first,
-        second,
+        first, second,
         total: anchor.total + first.total + second.total,
         auto: anchor.auto + first.auto + second.auto,
         teleop: anchor.teleop + first.teleop + second.teleop,
@@ -74,7 +106,6 @@ function rankPartners(teams, anchorNumber) {
       });
     }
   }
-
   return combinations.sort((a, b) => b.total - a.total).slice(0, 25);
 }
 
@@ -85,10 +116,8 @@ function renderAlliances(combinations, anchorNumber) {
     const values = [
       `${combination.first.team} ${combination.first.name}`,
       `${combination.second.team} ${combination.second.name}`,
-      fixed(combination.total),
-      fixed(combination.auto),
-      fixed(combination.teleop),
-      fixed(combination.endgame)
+      fixed(combination.total), fixed(combination.auto),
+      fixed(combination.teleop), fixed(combination.endgame)
     ];
     for (const value of values) {
       const cell = document.createElement("td");
@@ -100,10 +129,16 @@ function renderAlliances(combinations, anchorNumber) {
   summaryNode.textContent = `Top 25 pairs for anchor team ${anchorNumber}, ranked by combined Statbotics EPA. This is a baseline, not a final alliance recommendation.`;
 }
 
+yearSelect.addEventListener("change", () => loadEvents(yearSelect.value));
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const eventKey = document.querySelector("#event-key").value.trim();
+  const eventKey = customEventInput.value.trim() || eventSelect.value;
   const anchorNumber = number(document.querySelector("#anchor-team").value);
+  if (!eventKey) {
+    statusNode.textContent = "Choose an event or enter an event ID.";
+    return;
+  }
 
   statusNode.textContent = "Loading event data...";
   teamsNode.replaceChildren();
@@ -116,21 +151,21 @@ form.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
 
     const tbaTeams = new Map((payload.tba.teams ?? []).map((team) => [
-      number(String(team.key ?? "").replace("frc", "")),
-      team
+      number(String(team.key ?? "").replace("frc", "")), team
     ]));
     const teams = (payload.statbotics.teamEvents ?? []).map((item) =>
       normalizeTeam(item, tbaTeams.get(number(item.team)))
     );
-
     if (!teams.length) throw new Error("Statbotics returned no team data for this event.");
 
     renderTeams(teams);
-    const combinations = rankPartners(teams, anchorNumber);
-    renderAlliances(combinations, anchorNumber);
+    renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
     statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.`;
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
     summaryNode.textContent = "Could not calculate alliances.";
   }
 });
+
+initializeYears();
+loadEvents(yearSelect.value);
