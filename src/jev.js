@@ -285,6 +285,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       'Do not choose a pair that is inferior in every headline EPA dimension (total, auto, teleop, and endgame); such pairs have already been removed.',
       'Prioritize projected alliance scoring, then assess whether the partners improve the anchor’s below-median scoring phases.',
       'Use detailed game-specific EPA components and ranking-point EPA estimates where available.',
+      'Use event-level Statbotics prediction calibration error to temper confidence in projected scores; do not turn an event-wide bias into a pair-specific advantage.',
       'Use qualification rank, qualification record, RP rate, elimination record, match sample size, and DQ flags as supporting evidence, not as proof of robot reliability.',
       'Do not assume that two teams with similar profiles are incompatible. Redundancy can be useful if it raises total output.',
       'Do not invent robot capabilities, role fit, defense, cycle speed, driver skill, or reliability that are not represented in the supplied evidence.',
