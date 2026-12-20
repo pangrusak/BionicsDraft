@@ -117,6 +117,7 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
     const res = await runHandler({ ip: '203.0.113.85' });
     assert.equal(res.code, 200);
     assert.equal(res.body.model, 'jev-test');
+    assert.deepEqual(res.body.usage, { input_tokens: 123, output_tokens: 45, request_count: 1 });
     assert.equal(res.body.totalPairCount, 3);
     assert.equal(res.body.candidateCount, 2);
     assert.equal(res.body.dominatedPairCount, 1);
