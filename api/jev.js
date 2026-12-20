@@ -164,6 +164,7 @@ export default async function handler(req, res) {
   try {
     const eventData = await loadAuthoritativeEventData(event, tbaKey);
     const request = buildJevRequest(eventData.teams, anchorTeam, {
+      eventKey: event,
       matchCalibration: eventData.matchCalibration
     });
     const model = process.env.JEV_MODEL || 'jev-latest';
