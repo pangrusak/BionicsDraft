@@ -150,6 +150,7 @@ export function normalizeBionicScoutingExports(exports, eventKey) {
     observations: profile.observations.slice(0, 20),
     pitNotes: profile.pitNotes.slice(0, 5),
     pitFacts: profile.pitFacts.slice(0, 20),
+    objectiveMetricRecordCount: profile.objectiveMetricRecords.length,
     objectiveMetricRecords: profile.objectiveMetricRecords.slice(0, 40),
     objectiveMetricMatchKeys: [...new Set(profile.objectiveMetricRecords.map((item) => item.matchKey).filter(Boolean))].slice(0, 200),
     objectiveMetricMatchCount: new Set(profile.objectiveMetricRecords.map((item) => item.matchKey).filter(Boolean)).size,
