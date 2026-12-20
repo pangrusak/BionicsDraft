@@ -167,7 +167,7 @@ export default async function handler(req, res) {
       eventKey: event,
       matchCalibration: eventData.matchCalibration
     });
-    const model = process.env.JEV_MODEL || 'jev-latest';
+    request.state.firstEventsData = eventData.first;\n    request.state.dataMethodology.additionalSources = [\n      'FIRST Events API team registration and qualification match records are included when credentials are configured and the event is supported.',\n      'FIRST team registration fields describe submitted team information; they do not establish robot mechanisms or verified capabilities.',\n      'FIRST match scores are alliance-level and must not be attributed to individual robots.'\n    ];\n    const model = process.env.JEV_MODEL || 'jev-latest';
     const evaluation = await evaluateCandidates(apiKey, model, request);
     const answers = evaluation.payload.answers;
     const answer = answers.best_pair;
