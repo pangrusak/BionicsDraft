@@ -186,8 +186,37 @@ export default async function handler(req, res) {
 
   try {
     const eventData = await loadAuthoritativeEventData(event, tbaKey);
+    const eventTeamNumbers = new Set(eventData.teams.map((team) => Number(team.team)));
     const scoutingProfiles = Array.isArray(req.body && req.body.scoutingProfiles)
-      ? req.body.scoutingProfiles.filter((profile) => Number.isInteger(Number(profile.team)) && Number(profile.team) > 0).slice(0, 80)
+      ? req.body.scoutingProfiles
+        .filter((profile) => Number.isInteger(Number(profile.team))
+          && eventTeamNumbers.has(Number(profile.team)))
+        .slice(0, 80)
+        .map((profile) => ({
+          team: Number(profile.team),
+          subjectiveObservationCount: Math.min(500, Math.max(0, Number(profile.subjectiveObservationCount) || 0)),
+          observedMatchCount: Math.min(500, Math.max(0, Number(profile.observedMatchCount) || 0)),
+          observations: (Array.isArray(profile.observations) ? profile.observations : []).slice(0, 20).map((item) => ({
+            matchKey: String(item.matchKey || "").slice(0, 40),
+            matchForKey: String(item.matchForKey || "").slice(0, 40),
+            notes: String(item.notes || "").slice(0, 1800),
+            facts: (Array.isArray(item.facts) ? item.facts : []).slice(0, 20).map((fact) => ({
+              name: String(fact.name || "").slice(0, 80),
+              notes: String(fact.notes || "").slice(0, 300)
+            }))
+          })),
+          pitReportCount: Math.min(100, Math.max(0, Number(profile.pitReportCount) || 0)),
+          pitNotes: (Array.isArray(profile.pitNotes) ? profile.pitNotes : []).slice(0, 5).map((note) => String(note).slice(0, 1800)),
+          pitFacts: (Array.isArray(profile.pitFacts) ? profile.pitFacts : []).slice(0, 20).map((fact) => ({
+            name: String(fact.name || "").slice(0, 80),
+            notes: String(fact.notes || "").slice(0, 300)
+          })),
+          robot: profile.robot && typeof profile.robot === "object" ? {
+            nickname: String(profile.robot.nickname || "").slice(0, 100),
+            name: String(profile.robot.name || "").slice(0, 100),
+            schoolName: String(profile.robot.schoolName || "").slice(0, 120)
+          } : null
+        }))
       : [];
     const request = buildJevRequest(eventData.teams, anchorTeam, {
       eventKey: event,
