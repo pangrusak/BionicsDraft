@@ -92,7 +92,8 @@ export function summarizeObjectiveMetrics(profile) {
     key, Object.fromEntries(counts)
   ]));
   return {
-    recordCount: records.length,
+    recordCount: Number(profile?.objectiveMetricRecordCount ?? records.length),
+    analyzedRecordCount: records.length,
     matchCount: Number(profile?.objectiveMetricMatchCount ?? matches.size),
     numeric: numericSummary,
     boolean: booleanSummary,
