@@ -281,6 +281,7 @@ function renderAllianceAnalysis(analysis) {
       evidence.pitReports,
       evidence.positiveSignals,
       evidence.negativeSignals,
+      evidence.dqFlags == null ? "Unavailable" : evidence.dqFlags,
       variation,
       evidence.assessment
     ];
