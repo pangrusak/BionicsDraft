@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchFirstEventData } from '../api/_first.js';
+import { fetchFirstEventData } from '../src/first-api.js';
 
 test('reports FIRST integration as unconfigured without credentials', async () => {
   const result = await fetchFirstEventData('2026orore', {});
