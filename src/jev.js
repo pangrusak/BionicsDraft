@@ -51,6 +51,7 @@ export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = []) 
 
     return {
       team: Number(item.team),
+      year: numeric(item.year),
       name: item.team_name || names.get(Number(item.team)) || '',
       total: numeric(item.epa && item.epa.total_points),
       auto: numeric(breakdown.auto_points),
@@ -241,7 +242,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
   if (!candidatePairs.length) throw new Error('No non-dominated partner combinations could be calculated.');
 
   const teamProfiles = teams.map((team) => ({
-    team: team.team, name: team.name, total: team.total, auto: team.auto,
+    team: team.team, year: team.year, name: team.name, total: team.total, auto: team.auto,
     teleop: team.teleop, endgame: team.endgame, rank: team.rank,
     qualRecord: team.qualRecord, elimRecord: team.elimRecord, totalRecord: team.totalRecord,
     epaBreakdown: team.epaBreakdown, epaStats: team.epaStats, matchStats: team.matchStats
@@ -249,6 +250,8 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
 
   const state = {
     task: 'Select the strongest two partner teams for a three-team FRC alliance.',
+    event: eventContext.eventKey || null,
+    season: anchor.year || null,
     anchor: {
       team: anchor.team, name: anchor.name,
       profile: {
