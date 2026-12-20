@@ -39,3 +39,15 @@ test('rejects an anchor that is not in the event', () => {
 test('rejects events with fewer than two eligible partners', () => {
   assert.throws(() => buildJevRequest([makeTeam(1, 10, 2, 3, 5, 1), makeTeam(2, 9, 1, 3, 5, 2)], 1), /at least two eligible partner teams/);
 });
+
+test('includes event record alongside the EPA dimensions in candidate evidence', () => {
+  const teams = [
+    { team: 1, total: 10, auto: 2, teleop: 5, endgame: 3, rank: 2, record: '2-1-0' },
+    { team: 2, total: 9, auto: 3, teleop: 4, endgame: 2, rank: 1, record: '3-0-0' },
+    { team: 3, total: 8, auto: 2, teleop: 4, endgame: 2, rank: 3, record: '1-2-0' }
+  ];
+  const result = buildJevRequest(teams, 1);
+  const criteria = Object.values(result.questions.best_pair.criteria).join(' ');
+  assert.match(criteria, /3-0-0/);
+  assert.match(criteria, /1-2-0/);
+});
