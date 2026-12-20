@@ -25,9 +25,9 @@ function scoutingSignals(profile) {
   return records.map((record) => {
     // Negated issue phrases are positive evidence, not simultaneous positive and negative signals.
     const negativeText = record.text
-      .replace(/\\b(?:no|without|zero)\\s+(?:any\\s+)?(?:issues?|failures?|problems?)\\b/gi, " ")
-      .replace(/\\b(?:did|does|has|have) not (?:fail|break|disconnect|overheat)\\b/gi, " ")
-      .replace(/\\bnever (?:failed|broke|broken)\\b/gi, " ");
+      .replace(/\b(?:no|without|zero)\s+(?:any\s+)?(?:issues?|failures?|problems?)\b/gi, " ")
+      .replace(/\b(?:did|does|has|have) not (?:fail|break|disconnect|overheat)\b/gi, " ")
+      .replace(/\bnever (?:failed|broke|broken)\b/gi, " ");
     return {
       ...record,
       positive: POSITIVE.test(record.text),
