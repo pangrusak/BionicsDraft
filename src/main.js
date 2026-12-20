@@ -252,7 +252,7 @@ scoutingFilesInput.addEventListener("change", async () => {
     const result = normalizeBionicScoutingExports(exports, eventKey);
     scoutingProfiles = result.profiles;
     const { subjectiveRecords, pitReports, skippedOtherEvent, skippedInvalid } = result.stats;
-    scoutingStatusNode.textContent = `Imported ${subjectiveRecords} strategist observations and ${pitReports} pit reports for ${scoutingProfiles.length} teams. Skipped ${skippedOtherEvent} records from other events and ${skippedInvalid} invalid team records. Reload the event to run Jev with this evidence.`;
+    scoutingStatusNode.textContent = `Imported ${subjectiveRecords} strategist observations and ${pitReports} pit reports for ${scoutingProfiles.length} teams. Skipped ${skippedOtherEvent} records from other events and ${skippedInvalid} invalid team records. Click Load event to run Jev with this evidence.`;
   } catch (error) {
     scoutingProfiles = [];
     scoutingStatusNode.textContent = "Scouting import failed: " + error.message;
