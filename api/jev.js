@@ -68,8 +68,8 @@ async function callJev(apiKey, model, state, questions) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const detail = payload.error && (payload.error.message || payload.error);
-    const message = typeof detail === 'string' ? detail : 'TypeSafe returned HTTP ' + response.status;
+    const detail = payload.error || payload.detail || payload.message || payload;
+    const message = typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 1200);
     const error = new Error(message);
     error.status = response.status;
     throw error;
@@ -171,12 +171,12 @@ export default async function handler(req, res) {
       matchCalibration: eventData.matchCalibration,
       firstEventsApi: { configured: eventData.first.configured, available: eventData.first.available, errors: eventData.first.errors || [] }
     });
-    request.state.firstEventsData = eventData.first;
-    request.state.dataMethodology.additionalSources = [
-      'FIRST Events API team registration and qualification match records are included when credentials are configured and the event is supported.',
-      'FIRST team registration fields describe submitted team information; they do not establish robot mechanisms or verified capabilities.',
-      'FIRST match scores are alliance-level and must not be attributed to individual robots.'
-    ];
+    request.state.dataMethodology.firstEventsApi = {
+      configured: eventData.first.configured,
+      available: eventData.first.available,
+      recordCounts: Object.fromEntries(Object.entries(eventData.first).filter(([key, value]) => Array.isArray(value)).map(([key, value]) => [key, value.length]))
+    };
+    request.state.dataMethodology.source += ' FIRST Events API availability and returned record counts are included as supplemental provenance; its raw payload is deliberately excluded to avoid duplicating large match records already represented by TBA and Statbotics.';
     const model = process.env.JEV_MODEL || 'jev-latest';
     const evaluation = await evaluateCandidates(apiKey, model, request);
     const answers = evaluation.payload.answers;
