@@ -80,6 +80,7 @@ export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = []) 
         start: numeric(item.epa && item.epa.stats && item.epa.stats.start),
         preElim: numeric(item.epa && item.epa.stats && item.epa.stats.pre_elim),
         mean: numeric(item.epa && item.epa.stats && item.epa.stats.mean),
+        sd: numeric(item.epa && item.epa.stats && item.epa.stats.sd),
         max: numeric(item.epa && item.epa.stats && item.epa.stats.max)
       },
       matchStats: observation ? Object.assign({}, observation) : { qualMatches: null, dqCount: null, surrogateCount: null }
