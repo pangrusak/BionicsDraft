@@ -8,6 +8,9 @@ const statusNode = document.querySelector("#status");
 const teamsNode = document.querySelector("#teams");
 const alliancesNode = document.querySelector("#alliances");
 const summaryNode = document.querySelector("#alliance-summary");
+const jevStatusNode = document.querySelector("#jev-status");
+const jevSummaryNode = document.querySelector("#jev-summary");
+const jevAlliancesNode = document.querySelector("#jev-alliances");
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
@@ -32,12 +35,8 @@ async function loadEvents(year) {
     if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
 
     eventSelect.replaceChildren(new Option("Choose an event", ""));
-    // TBA event types: 0 Regional, 1 District, 2 District Championship,
-    // 3 Championship, 5 Festival of Champions. Exclude Other, Offseason,
-    // and Preseason events from the default competition list.
     const officialEventTypes = new Set([0, 1, 2, 3, 5]);
     const allEvents = payload.events ?? [];
-    // Use the user's local calendar week (Sunday through Saturday).
     const today = new Date();
     const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     weekStart.setDate(weekStart.getDate() - weekStart.getDay());
@@ -153,6 +152,54 @@ function renderAlliances(combinations, anchorNumber) {
   summaryNode.textContent = `Top 25 pairs for anchor team ${anchorNumber}, ranked by combined Statbotics EPA. This is a baseline, not a final alliance recommendation.`;
 }
 
+function renderJev(payload) {
+  jevAlliancesNode.replaceChildren();
+  const selected = payload.selectedPair;
+  const selectedName = `${selected.first.team} ${selected.first.name || ""} + ${selected.second.team} ${selected.second.name || ""}`;
+  const confidence = Number.isFinite(payload.confidence)
+    ? ` Jev distribution confidence: ${(payload.confidence * 100).toFixed(1)}% (concentration, not accuracy).`
+    : "";
+  jevSummaryNode.textContent = `Jev selected ${selectedName}.${confidence}`;
+
+  for (const pair of payload.rankedPairs ?? []) {
+    const row = document.createElement("tr");
+    const values = [
+      `${pair.first.team} ${pair.first.name || ""}`,
+      `${pair.second.team} ${pair.second.name || ""}`,
+      `${(pair.probability * 100).toFixed(2)}%`
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    if (pair.first.team === selected.first.team && pair.second.team === selected.second.team) {
+      row.classList.add("jev-selected");
+    }
+    jevAlliancesNode.append(row);
+  }
+  jevStatusNode.textContent = `Evaluated ${payload.candidateCount} combinations with ${payload.model}.`;
+}
+
+async function evaluateWithJev(teams, anchorNumber) {
+  jevStatusNode.textContent = "Asking Jev to compare complementary partner combinations...";
+  jevSummaryNode.textContent = "Evaluation in progress.";
+  jevAlliancesNode.replaceChildren();
+  try {
+    const response = await fetch('/api/jev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teams, anchorTeam: anchorNumber })
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error ?? `Jev request failed: ${response.status}`);
+    renderJev(payload);
+  } catch (error) {
+    jevStatusNode.textContent = `Jev evaluation unavailable: ${error.message}`;
+    jevSummaryNode.textContent = "The EPA baseline above is still available.";
+  }
+}
+
 yearSelect.addEventListener("change", () => loadEvents(yearSelect.value));
 includeUnofficialInput.addEventListener("change", () => loadEvents(yearSelect.value));
 
@@ -169,6 +216,9 @@ form.addEventListener("submit", async (event) => {
   teamsNode.replaceChildren();
   alliancesNode.replaceChildren();
   summaryNode.textContent = "Loading...";
+  jevStatusNode.textContent = "Waiting for event data.";
+  jevSummaryNode.textContent = "No Jev evaluation yet.";
+  jevAlliancesNode.replaceChildren();
 
   try {
     const response = await fetch(`/api/event?event=${encodeURIComponent(eventKey)}`);
@@ -186,6 +236,7 @@ form.addEventListener("submit", async (event) => {
     renderTeams(teams);
     renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
     statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.`;
+    await evaluateWithJev(teams, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
     summaryNode.textContent = "Could not calculate alliances.";
