@@ -198,10 +198,23 @@ function renderJev(payload) {
       + payload.matchCalibration.meanError.toFixed(1) + " points across "
       + payload.matchCalibration.sampleCount + " alliance results."
     : "";
+  const usage = payload.usage;
+  const inputTokens = usage && (usage.input_tokens ?? usage.prompt_tokens);
+  const outputTokens = usage && (usage.output_tokens ?? usage.completion_tokens);
+  const totalTokens = usage && (usage.total_tokens
+    ?? (Number.isFinite(inputTokens) && Number.isFinite(outputTokens)
+      ? inputTokens + outputTokens : null));
+  const usageSummary = Number.isFinite(totalTokens)
+    ? " Token usage: " + Number(inputTokens || 0).toLocaleString() + " input + "
+      + Number(outputTokens || 0).toLocaleString() + " output = "
+      + Number(totalTokens).toLocaleString() + " total across "
+      + (usage.request_count || payload.selectionRounds) + " TypeSafe request(s)."
+    : " Token usage was not included in the TypeSafe response.";
+  console.info("[BionicsDraft] Jev token usage:", usage || "not provided");
   jevStatusNode.textContent = "Evaluated " + payload.candidateCount + " non-dominated pairs from "
     + payload.totalPairCount + " possible combinations; removed " + payload.dominatedPairCount
     + " dominated pairs. Jev evaluated " + payload.evaluatedCount + " finalists with "
-    + payload.model + " (" + payload.selectionRounds + " round(s))." + calibration;
+    + payload.model + " (" + payload.selectionRounds + " round(s))." + usageSummary + calibration;
 }
 
 async function evaluateWithJev(eventKey, anchorNumber) {
