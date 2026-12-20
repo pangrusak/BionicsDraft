@@ -116,10 +116,18 @@ function median(values) {
 }
 
 function getDominanceKeys(teams, anchor) {
-  const keys = Object.keys(anchor.epaBreakdown || {}).filter((key) =>
+  const headline = ['total_points', 'auto_points', 'teleop_points', 'endgame_points'];
+  const sharedHeadline = headline.filter((key) =>
     teams.every((team) => finite(team.epaBreakdown && team.epaBreakdown[key])));
-  if (keys.length) return keys;
-  return ['total', 'auto', 'teleop', 'endgame'].filter((key) => teams.every((team) => finite(team[key])));
+  if (sharedHeadline.length === headline.length) return sharedHeadline;
+
+  const fallback = ['total', 'auto', 'teleop', 'endgame']
+    .filter((key) => teams.every((team) => finite(team[key])));
+  if (fallback.length) return fallback;
+
+  return Object.keys(anchor.epaBreakdown || {}).filter((key) =>
+    !['energized_rp', 'supercharged_rp', 'traversal_rp', 'rp_1', 'rp_2', 'rp_3'].includes(key)
+    && teams.every((team) => finite(team.epaBreakdown && team.epaBreakdown[key])));
 }
 
 function pairProfile(anchor, first, second, keys, phaseMedians) {
@@ -255,7 +263,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       paretoCandidateCount: candidatePairs.length,
       dominatedPairCount: allPairs.length - candidatePairs.length,
       dominanceDimensions: keys,
-      dominanceRule: 'A pair is removed only when another pair is at least as strong in every shared numeric EPA breakdown dimension and strictly stronger in at least one. Rank and record are contextual evidence, not additive scoring metrics.',
+      dominanceRule: 'A pair is removed only when another pair is at least as strong in total, auto, teleop, and endgame EPA and strictly stronger in at least one. Detailed game components and RP estimates remain contextual evidence, not dominance dimensions.',
       importantLimit: 'Alliance-level match scores cannot be attributed to individual robots. Do not infer robot-specific reliability, mechanism capability, defense, cycle time, or role from shared alliance scores.'
     },
     eventMatchCalibration: eventContext.matchCalibration || null,
@@ -274,7 +282,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
     })),
     decisionRules: [
       'Only compare the non-dominated candidates provided. Every possible partner pair was evaluated before this list was created.',
-      'Do not choose a pair that is inferior in all measured EPA scoring dimensions; such pairs have already been removed.',
+      'Do not choose a pair that is inferior in every headline EPA dimension (total, auto, teleop, and endgame); such pairs have already been removed.',
       'Prioritize projected alliance scoring, then assess whether the partners improve the anchor’s below-median scoring phases.',
       'Use detailed game-specific EPA components and ranking-point EPA estimates where available.',
       'Use qualification rank, qualification record, RP rate, elimination record, match sample size, and DQ flags as supporting evidence, not as proof of robot reliability.',
