@@ -270,6 +270,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       importantLimit: 'Alliance-level match scores cannot be attributed to individual robots. Do not infer robot-specific reliability, mechanism capability, defense, cycle time, or role from shared alliance scores.'
     },
     eventMatchCalibration: eventContext.matchCalibration || null,
+    scoutingEvidence: Array.isArray(eventContext.scoutingProfiles) ? eventContext.scoutingProfiles : [],
     anchorNeeds: Object.fromEntries(PHASE_KEYS.map((key) => {
       const value = anchor.epaBreakdown && anchor.epaBreakdown[key] != null
         ? anchor.epaBreakdown[key] : anchor[key.replace('_points', '')];
@@ -290,6 +291,8 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       'Use detailed game-specific EPA components and ranking-point EPA estimates where available.',
       'Use event-level Statbotics prediction calibration error to temper confidence in projected scores; do not turn an event-wide bias into a pair-specific advantage.',
       'Use qualification rank, qualification record, RP rate, elimination record, match sample size, and DQ flags as supporting evidence, not as proof of robot reliability.',
+      'Use imported Bionic Scouting pit reports and strategist notes as direct qualitative evidence. Consider the number of distinct observed matches and reports when weighing confidence.',
+      'Scouting notes are subjective observations, not verified measurements. Do not turn vague notes into numeric scoring estimates or infer a failure from missing observations.',
       'Do not assume that two teams with similar profiles are incompatible. Redundancy can be useful if it raises total output.',
       'Do not invent robot capabilities, role fit, defense, cycle speed, driver skill, or reliability that are not represented in the supplied evidence.',
       'If the available data does not support a defensible selection, choose insufficient_evidence.'
