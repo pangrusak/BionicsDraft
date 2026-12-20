@@ -282,6 +282,8 @@ function renderAllianceAnalysis(analysis) {
     const values = [
       item.team + " " + item.name,
       evidence.distinctObservedMatches,
+      evidence.objectiveMetrics.recordCount,
+      evidence.objectiveMetrics.matchCount,
       evidence.pitReports,
       evidence.positiveSignals,
       evidence.negativeSignals,
