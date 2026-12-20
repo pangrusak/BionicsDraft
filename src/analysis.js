@@ -45,7 +45,7 @@ function phaseStrength(team, medians) {
   }));
 }
 
-function summarizeObjectiveMetrics(profile) {
+export function summarizeObjectiveMetrics(profile) {
   const records = Array.isArray(profile?.objectiveMetricRecords) ? profile.objectiveMetricRecords : [];
   const numeric = new Map();
   const boolean = new Map();
@@ -112,7 +112,7 @@ function reliabilityEvidence(profile, team) {
   const epaCoefficientOfVariation = finite(epaMean) && epaMean > 0 && finite(epaSd)
     ? Number((epaSd / epaMean).toFixed(3)) : null;
   return {
-    objectiveMetrics: summarizeObjectiveMetrics(profile),
+    objectiveMetrics: profile?.objectiveMetrics || summarizeObjectiveMetrics(profile),
     subjectiveSignals: signals.length,
     positiveSignals: positive,
     negativeSignals: negative,
