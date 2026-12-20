@@ -4,6 +4,9 @@ A basic FRC three-team alliance evaluation tool for Team 4909.
 
 ## Current MVP
 
+- Browses events from The Blue Alliance by season, including events worldwide.
+- Selecting an event automatically uses its TBA event key.
+- Supports manually entering an event key, including keys from past seasons.
 - Loads event team EPA data from Statbotics.
 - Loads event teams and match data from The Blue Alliance.
 - Ranks two-partner combinations around a selected anchor team using combined total EPA.
@@ -24,7 +27,7 @@ The current ranking is intentionally a transparent baseline. It does not yet mod
 3. Add the TBA key as an environment variable named `TBA_AUTH_KEY` in Vercel, or locally in `.env.local`.
 4. Run `npm run dev`.
 
-Statbotics currently does not require an API key. The TBA key is used only by the server-side API route and must not be added to browser code.
+Statbotics currently does not require an API key. The TBA key is used only by the server-side API routes and must not be added to browser code.
 
 ## Data sources
 
