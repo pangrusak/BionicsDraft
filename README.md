@@ -6,10 +6,11 @@ A three-team FRC alliance evaluation tool.
 
 1. Loads event team EPA and match-level predictions/results from Statbotics.
 2. Loads team names and qualification-match participation/DQ observations from The Blue Alliance.
-3. Builds every possible two-partner combination around the selected anchor.
-4. Removes only Pareto-dominated combinations across the four headline EPA dimensions: total, autonomous, teleop, and endgame. A pair is removed only if another pair is at least as strong in all four and strictly stronger in at least one.
-5. Sends the remaining candidates to Jev (TypeSafe System One) for a typed Choice decision, a clear-winner check, and an overall alliance-quality score.
-6. Shows Jev's selected pair, the probability distribution, candidate coverage, and the number of dominated pairs removed.
+3. Optionally loads FIRST Events API team registration details and official qualification match records when `FIRST_API_USERNAME` and `FIRST_API_TOKEN` are configured. FIRST data is passed to Jev as supplemental context; it is not treated as verified robot capability data.
+4. Builds every possible two-partner combination around the selected anchor.
+5. Removes only Pareto-dominated combinations across the four headline EPA dimensions: total, autonomous, teleop, and endgame. A pair is removed only if another pair is at least as strong in all four and strictly stronger in at least one.
+6. Sends the remaining candidates to Jev (TypeSafe System One) for a typed Choice decision, a clear-winner check, and an overall alliance-quality score.
+7. Shows Jev's selected pair, the probability distribution, candidate coverage, and the number of dominated pairs removed.
 
 The EPA breakdown passed to Jev includes all numeric components available for the event, including game-specific scoring components and ranking-point EPA estimates. These detailed components inform Jev but do not override the headline-dimension dominance guard. Qualification rank, win-loss record, RP rate, elimination record, match sample size, and DQ observations are contextual evidence; they are not added together as if they were interchangeable scoring points.
 
@@ -25,6 +26,7 @@ Jev probabilities are model decision signals, not match-win probabilities or mea
 - Vercel CLI
 - The Blue Alliance Read API key
 - TypeSafe API key for Jev
+- Optional FIRST Events API username and authorization token
 
 ## Setup
 
@@ -34,12 +36,13 @@ Jev probabilities are model decision signals, not match-win probabilities or mea
 4. Run `npm run dev`.
 5. Run tests with `npm test`.
 
-Both API keys are used only by server-side API routes. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
+All credentials are used only by server-side API routes. Add `FIRST_API_USERNAME` and `FIRST_API_TOKEN` to enable the optional FIRST integration. The token is the Authorization Token emailed by FIRST, not the short activation-link `vToken`. FIRST requests use HTTP Basic authentication built from `username:token`. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
 
 ## Data sources
 
 - [Statbotics API](https://statbotics.popcornpenguins.com/docs/api)
 - [The Blue Alliance API v3](https://www.thebluealliance.com/apidocs)
 - [TypeSafe API](https://docs.typesafe.ai/)
+- [FIRST FRC Events API](https://frc-api-docs.firstinspires.org/)
 
 This project is powered by The Blue Alliance API and is not an official TBA application.
