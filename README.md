@@ -22,9 +22,9 @@ Jev probabilities are model decision signals, not match-win probabilities or mea
 
 ## Bionic Scouting imports
 
-The event page accepts the `match_subjective` and `pit_scouting` CSV or JSON exports produced by [Bionic Scouting](https://github.com/TechplexEngineer/bionic-scouting). Select the event first, upload one or both collection exports, then load the event to include the imported evidence in Jev's evaluation. For an Export All ZIP, extract the archive and select the relevant files.
+The event page accepts the `match_subjective`, `pit_scouting`, and `match_metrics` CSV or JSON collection exports produced by [Bionic Scouting](https://github.com/TechplexEngineer/bionic-scouting). Select the event first, upload the relevant exports together, then load the event to include the imported evidence in Jev's evaluation. For an Export All ZIP, extract the archive and select the relevant files.
 
-Imports are matched to the selected event using `eventKey`; records for another event and records without a valid team number are skipped. Strategist notes and pit reports are passed as qualitative evidence with report and match sample counts. They are not converted into EPA, and absent reports are not counted as failures. The importer does not currently ingest the ZIP directly, robot photos, the `matches` schedule export, or the objective `match_metrics` collection (which Bionic Scouting excludes from its normal export page).
+Imports are matched to the selected event using `eventKey`; records for another event and records without a valid team number are skipped. Strategist notes and pit reports are passed as qualitative evidence with report and match sample counts. Objective `match_metrics` records are summarized dynamically by numeric, boolean, and categorical fields. Unsubmitted metric drafts are ignored, and missing field values are not treated as zero or failure. The importer does not currently ingest the ZIP directly, robot photos, or the `matches` schedule export.
 
 ## Alliance analysis features
 
@@ -35,7 +35,7 @@ After Jev selects a partner pair, the app generates four additional views:
 - **Scout disagreement detection:** flags imported positive and negative descriptions attached to the same match, or conflicting language across the imported sample. These are review prompts, not automatic judgments about which scout is correct.
 - **Qualification match strategy:** finds the next unplayed qualification match containing the anchor team, identifies its opponents, and produces a short planning brief based on the alliance's relative EPA phase profile and the opponent's available EPA. It does not invent autonomous routines, field tactics, or win probabilities.
 
-The current Bionic Scouting export importer supports subjective notes and pit reports. It does not yet import objective `match_metrics` data, because that collection is not included in the normal export page. Consequently, measured cycle-time consistency, autonomous success rates, mechanism uptime, and per-match robot-specific failure rates remain unavailable until objective observations can be imported. TBA DQ flags are shown as official match observations but are not treated as proof of a mechanical failure.
+The BionicDraft importer supports subjective notes, pit reports, and objective `match_metrics` records when those collection exports are provided. The upstream Bionic Scouting export page currently excludes `match_metrics`, so obtaining those records requires the small upstream export change described below. Until objective observations are collected and imported, measured cycle-time consistency, autonomous success rates, mechanism uptime, and per-match robot-specific failure rates remain unavailable. TBA DQ flags are shown as official match observations but are not treated as proof of a mechanical failure.
 
 ### Objective metric export note
 
