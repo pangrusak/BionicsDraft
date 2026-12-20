@@ -31,9 +31,14 @@ async function loadEvents(year) {
     if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
 
     eventSelect.replaceChildren(new Option("Choose an event", ""));
-    const events = [...(payload.events ?? [])].sort((a, b) =>
-      (a.name ?? "").localeCompare(b.name ?? "")
-    );
+    // TBA event types: 0 Regional, 1 District, 2 District Championship,
+    // 3 Championship, 5 Festival of Champions. Exclude Other, Offseason,
+    // and Preseason events from the default competition list.
+    const officialEventTypes = new Set([0, 1, 2, 3, 5]);
+    const allEvents = payload.events ?? [];
+    const events = allEvents
+      .filter((event) => officialEventTypes.has(event.event_type))
+      .sort((a, b) => (a.start_date ?? "").localeCompare(b.start_date ?? ""));
     for (const event of events) {
       const option = document.createElement("option");
       option.value = event.key;
@@ -41,9 +46,10 @@ async function loadEvents(year) {
       option.textContent = `${event.name ?? event.key}${location ? ` — ${location}` : ""} (${event.key})`;
       eventSelect.append(option);
     }
+    const hiddenCount = allEvents.length - events.length;
     eventListStatus.textContent = events.length
-      ? `Found ${events.length} events for ${year}.`
-      : `No events found for ${year}. You can enter an event ID manually.`;
+      ? `Found ${events.length} official events for ${year}.${hiddenCount ? ` Hid ${hiddenCount} preseason, offseason, and other events.` : ""}`
+      : `No official events found for ${year}. You can enter an event ID manually.`;
   } catch (error) {
     eventSelect.replaceChildren(new Option("Event list unavailable", ""));
     eventListStatus.textContent = `Could not load event list: ${error.message}. You can still enter an event ID manually.`;
