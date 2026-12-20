@@ -24,9 +24,11 @@ test('uses FIRST Basic auth and requests event teams and qualification matches',
     assert.equal(result.available, true);
     assert.deepEqual(result.teams, { sample: true });
     assert.deepEqual(result.matches, { sample: true });
-    assert.equal(calls.length, 2);
+    assert.deepEqual(result.scores, { sample: true });
+    assert.equal(calls.length, 3);
     assert.ok(calls.some((call) => call.url.includes('/2026/teams?eventCode=ORORE')));
     assert.ok(calls.some((call) => call.url.includes('/2026/matches/ORORE?tournamentLevel=Qualification')));
+    assert.ok(calls.some((call) => call.url.includes('/2026/scores/ORORE/Qualification')));
     const expected = 'Basic ' + Buffer.from('pangrusak:test-token').toString('base64');
     assert.ok(calls.every((call) => call.options.headers.Authorization === expected));
   } finally {
@@ -44,7 +46,7 @@ test('keeps FIRST failures optional instead of failing the event load', async ()
     });
     assert.equal(result.configured, true);
     assert.equal(result.available, false);
-    assert.equal(result.errors.length, 2);
+    assert.equal(result.errors.length, 3);
   } finally {
     globalThis.fetch = previousFetch;
   }
