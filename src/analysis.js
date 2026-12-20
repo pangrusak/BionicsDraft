@@ -236,6 +236,18 @@ export function analyzeAlliance({ teams = [], anchorTeam, partnerTeams = [], sco
     const ownProfiles = allianceNumbers.map((number) => byNumber.get(number)).filter(Boolean);
     const ownTotal = mean(ownProfiles.map((team) => team.total).filter(finite));
     const opponentTotal = mean(opponents.map((team) => team.total).filter(finite));
+    const ownRps = mean(ownProfiles.map((team) => team.qualRecord?.rpsPerMatch).filter(finite));
+    const opponentRps = mean(opponents.map((team) => team.qualRecord?.rpsPerMatch).filter(finite));
+    const phaseComparisons = ["auto", "teleop", "endgame"].map((phase) => {
+      const own = mean(ownProfiles.map((team) => team[phase]).filter(finite));
+      const opponent = mean(opponents.map((team) => team[phase]).filter(finite));
+      return {
+        phase, own: finite(own) ? Number(own.toFixed(1)) : null,
+        opponent: finite(opponent) ? Number(opponent.toFixed(1)) : null,
+        edge: !finite(own) || !finite(opponent) ? "unknown" : own > opponent ? "own alliance" : own < opponent ? "opponents" : "even"
+      };
+    });
+    const strongestOpponent = [...opponents].sort((a, b) => (b.total || 0) - (a.total || 0))[0] || null;
     const bestPhase = ["auto", "teleop", "endgame"].sort((a, b) =>
       mean(ownProfiles.map((team) => team[b]).filter(finite)) - mean(ownProfiles.map((team) => team[a]).filter(finite)))[0];
     const weakestPhase = ["auto", "teleop", "endgame"].sort((a, b) =>
@@ -245,7 +257,21 @@ export function analyzeAlliance({ teams = [], anchorTeam, partnerTeams = [], sco
       matchKey: nextMatch.key || null,
       matchNumber: nextMatch.match_number || null,
       alliance: side,
-      opponents: opponents.map((team) => ({ team: team.team, name: team.name || "", total: finite(team.total) ? team.total : null })),
+      opponents: opponents.map((team) => ({
+        team: team.team, name: team.name || "", total: finite(team.total) ? team.total : null,
+        auto: finite(team.auto) ? team.auto : null, teleop: finite(team.teleop) ? team.teleop : null,
+        endgame: finite(team.endgame) ? team.endgame : null
+      })),
+      phaseComparisons,
+      rankingPointContext: {
+        ownAllianceAverageRpPerMatch: finite(ownRps) ? Number(ownRps.toFixed(2)) : null,
+        opponentAverageRpPerMatch: finite(opponentRps) ? Number(opponentRps.toFixed(2)) : null,
+        note: "Historical team RP averages are context only, not a prediction for this specific match."
+      },
+      strongestOpponent: strongestOpponent ? {
+        team: strongestOpponent.team, name: strongestOpponent.name || "",
+        total: finite(strongestOpponent.total) ? strongestOpponent.total : null
+      } : null,
       priorities: [
         "Confirm actual robot readiness and autonomous routines with the drive teams before match start.",
         "Protect the alliance's strongest relative scoring phase (" + bestPhase + ") while assigning clear, non-overlapping tasks.",
@@ -253,7 +279,13 @@ export function analyzeAlliance({ teams = [], anchorTeam, partnerTeams = [], sco
         ownTotal != null && opponentTotal != null
           ? (ownTotal >= opponentTotal ? "Projected team EPA is higher on your side; prioritize clean execution and avoid unnecessary penalties."
             : "Projected team EPA is lower on your side; identify a specific scoring or ranking-point upside instead of trying to outscore every cycle.")
-          : "Opponent EPA comparison is incomplete; use direct scouting before choosing a risk level."
+          : "Opponent EPA comparison is incomplete; use direct scouting before choosing a risk level.",
+        strongestOpponent
+          ? "Review team " + strongestOpponent.team + " (" + (strongestOpponent.name || "opponent") + ") first; it has the highest total EPA among the listed opponents."
+          : "Opponent team profiles are incomplete; gather direct scouting before assigning matchup-specific tasks.",
+        finite(ownRps) && finite(opponentRps)
+          ? "Historical average RP/match: your alliance teams " + ownRps.toFixed(2) + " vs opponents " + opponentRps.toFixed(2) + ". Treat this as background, not a match prediction."
+          : "Historical RP/match comparison is unavailable for one or both sides."
       ],
       caveat: "This is a pre-match planning prompt, not an autonomous routine recommendation or win-probability model."
     };
