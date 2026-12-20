@@ -37,6 +37,16 @@ After Jev selects a partner pair, the app generates four additional views:
 
 The current Bionic Scouting export importer supports subjective notes and pit reports. It does not yet import objective `match_metrics` data, because that collection is not included in the normal export page. Consequently, measured cycle-time consistency, autonomous success rates, mechanism uptime, and per-match robot-specific failure rates remain unavailable until objective observations can be imported. TBA DQ flags are shown as official match observations but are not treated as proof of a mechanical failure.
 
+### Objective metric export note
+
+The current upstream Bionic Scouting `src/routes/export.svelte` excludes `match_metrics` from its exportable collection list. The importer now supports that collection, but it will not appear in the upstream Export page until the source app is adjusted:
+
+1. In the `collections` filter, change the excluded list from `["match_metrics", "scouts"]` to `["scouts"]`.
+2. Add `match_metrics: { desc: "Per-team objective match observations" }` to `dbDescriptions`.
+3. Rebuild/redeploy Bionic Scouting, then export the `match_metrics` collection as CSV or JSON and upload it with the other event exports.
+
+The importer ignores records explicitly marked `submitted: false`, filters by `eventKey`, and dynamically summarizes numeric, boolean, and categorical fields. It does not assume one season's metric schema. Each metric's mean and standard deviation use only records that contain that field; missing values are not treated as zero. CSV exports are supported.
+
 ## Requirements
 
 - Node.js 20+
