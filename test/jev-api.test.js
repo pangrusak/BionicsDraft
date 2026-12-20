@@ -114,7 +114,20 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
   process.env.TYPESAFE_API_KEY = 'test-key';
   process.env.TBA_AUTH_KEY = 'tba-test';
   try {
-    const res = await runHandler({ ip: '203.0.113.85' });
+    const res = await runHandler({
+      ip: '203.0.113.85',
+      body: {
+        event: '2026orore',
+        anchorTeam: 2471,
+        scoutingProfiles: [{
+          team: 1114,
+          objectiveMetricRecords: [
+            { matchKey: 'qm1', numericValues: { autoHigh: 2 }, booleanValues: { autoTaxi: true }, textValues: { climb: 'L2' } },
+            { matchKey: 'qm2', numericValues: { autoHigh: 4 }, booleanValues: { autoTaxi: false }, textValues: { climb: 'L3' } }
+          ]
+        }]
+      }
+    });
     assert.equal(res.code, 200);
     assert.equal(res.body.model, 'jev-test');
     assert.deepEqual(res.body.usage, { input_tokens: 123, output_tokens: 45, request_count: 1 });
@@ -136,6 +149,11 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
     assert.ok(request.state.dataMethodology.dominanceDimensions.includes('auto_points'));
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).epaBreakdown.auto_fuel, 20);
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).matchStats.dqCount, 1);
+    const scoutEvidence = request.state.scoutingEvidence.find((profile) => profile.team === 1114);
+    assert.equal(scoutEvidence.objectiveMetrics.matchCount, 2);
+    assert.equal(scoutEvidence.objectiveMetrics.numeric.autoHigh.mean, 3);
+    const allianceScout = res.body.allianceAnalysis.scouting.find((profile) => profile.team === 1114);
+    assert.equal(allianceScout.reliability.objectiveMetrics.boolean.autoTaxi.trueRate, 0.5);
     assert.ok(request.questions.best_pair.criteria.insufficient_evidence);
   } finally {
     globalThis.fetch = previousFetch;
