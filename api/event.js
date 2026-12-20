@@ -1,0 +1,53 @@
+const STATBOTICS_BASE = "https://api-statbotics.popcornpenguins.com/v3";
+const TBA_BASE = "https://www.thebluealliance.com/api/v3";
+
+async function getJson(url, options = {}) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Upstream request failed (${response.status}): ${detail.slice(0, 250)}`);
+  }
+  return response.json();
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const event = String(req.query.event ?? "").trim();
+  if (!/^[0-9]{4}[a-z0-9]+$/i.test(event)) {
+    return res.status(400).json({ error: "Provide a valid event key, e.g. 2026mawne." });
+  }
+
+  const tbaKey = process.env.TBA_AUTH_KEY;
+  if (!tbaKey) {
+    return res.status(500).json({ error: "TBA_AUTH_KEY is not configured on the server." });
+  }
+
+  try {
+    const headers = { "X-TBA-Auth-Key": tbaKey };
+    const [teamEvents, statboticsMatches, tbaTeams, tbaMatches] = await Promise.all([
+      getJson(`${STATBOTICS_BASE}/team_events?event=${encodeURIComponent(event)}&limit=1000`),
+      getJson(`${STATBOTICS_BASE}/matches?event=${encodeURIComponent(event)}&limit=1000`),
+      getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/teams/simple`, { headers }),
+      getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/matches/simple`, { headers })
+    ]);
+
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    return res.status(200).json({
+      event,
+      statbotics: {
+        teamEvents,
+        matches: statboticsMatches
+      },
+      tba: {
+        teams: tbaTeams,
+        matches: tbaMatches
+      }
+    });
+  } catch (error) {
+    return res.status(502).json({ error: error.message });
+  }
+}
