@@ -65,3 +65,31 @@ test('returns the selected pair and only supplied Jev probabilities', async () =
     else process.env.TYPESAFE_API_KEY = previousKey;
   }
 });
+
+test('limits repeated Jev requests from the same client IP', async () => {
+  const previousKey = process.env.TYPESAFE_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.TYPESAFE_API_KEY = 'test-key';
+  globalThis.fetch = async (_url, options) => {
+    const keys = Object.keys(JSON.parse(options.body).questions.best_pair.criteria);
+    return new Response(JSON.stringify({
+      model: 'jev-test',
+      answers: { best_pair: { type: 'choice', choice: keys[0], confidence: 1, probabilities: { [keys[0]]: 1 } }
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    for (let i = 0; i < 12; i++) {
+      const res = responseRecorder();
+      await handler({ method: 'POST', headers: { 'x-forwarded-for': '203.0.113.77' }, body: { teams, anchorTeam: 2471 } }, res);
+      assert.equal(res.code, 200);
+    }
+    const limited = responseRecorder();
+    await handler({ method: 'POST', headers: { 'x-forwarded-for': '203.0.113.77' }, body: { teams, anchorTeam: 2471 } }, limited);
+    assert.equal(limited.code, 429);
+    assert.equal(limited.headers['Retry-After'], '60');
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey === undefined) delete process.env.TYPESAFE_API_KEY;
+    else process.env.TYPESAFE_API_KEY = previousKey;
+  }
+});
