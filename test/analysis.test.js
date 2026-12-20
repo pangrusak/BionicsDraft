@@ -38,6 +38,24 @@ test("flags positive and negative scout reports for the same match", () => {
   assert.equal(result.disagreements[0].matchKey, "qm1");
 });
 
+
+test("does not classify explicitly negated issue phrases as negative evidence", () => {
+  const result = analyzeAlliance({
+    teams, anchorTeam: 1, partnerTeams: [2, 3],
+    scoutingProfiles: [{
+      team: 2, observedMatchCount: 2, pitReportCount: 0,
+      observations: [
+        { matchKey: "qm1", notes: "No issues and no failures." },
+        { matchKey: "qm2", notes: "The intake did not fail and was never broken." }
+      ]
+    }]
+  });
+  const evidence = result.scouting.find((item) => item.team === 2).reliability;
+  assert.equal(evidence.positiveSignals, 1);
+  assert.equal(evidence.negativeSignals, 0);
+  assert.equal(evidence.ambiguousSignals, 0);
+});
+
 test("generates a strategy brief for the next unplayed anchor qualification match", () => {
   const result = analyzeAlliance({
     teams, anchorTeam: 1, partnerTeams: [2, 3],
