@@ -50,9 +50,9 @@ export default async function handler(req, res) {
       .map((pair) => ({
         first: pair.first,
         second: pair.second,
-        probability: Number(answer.probabilities[pair.key])
+        probability: answer.probabilities[pair.key]
       }))
-      .filter((pair) => Number.isFinite(pair.probability))
+      .filter((pair) => typeof pair.probability === 'number' && Number.isFinite(pair.probability))
       .sort((a, b) => b.probability - a.probability)
       .slice(0, 10);
 
