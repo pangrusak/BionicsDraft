@@ -7,11 +7,11 @@ A three-team FRC alliance evaluation tool.
 1. Loads event team EPA and match-level predictions/results from Statbotics.
 2. Loads team names and qualification-match participation/DQ observations from The Blue Alliance.
 3. Builds every possible two-partner combination around the selected anchor.
-4. Removes only Pareto-dominated combinations. A pair is removed only if another pair is at least as strong in every shared numeric EPA breakdown dimension and strictly stronger in at least one.
+4. Removes only Pareto-dominated combinations across the four headline EPA dimensions: total, autonomous, teleop, and endgame. A pair is removed only if another pair is at least as strong in all four and strictly stronger in at least one.
 5. Sends the remaining candidates to Jev (TypeSafe System One) for a typed Choice decision, a clear-winner check, and an overall alliance-quality score.
 6. Shows Jev's selected pair, the probability distribution, candidate coverage, and the number of dominated pairs removed.
 
-The EPA breakdown uses all numeric components available for the event, including game-specific scoring components and ranking-point EPA estimates. Qualification rank, win-loss record, RP rate, elimination record, match sample size, and DQ observations are contextual evidence; they are not added together as if they were interchangeable scoring points.
+The EPA breakdown passed to Jev includes all numeric components available for the event, including game-specific scoring components and ranking-point EPA estimates. These detailed components inform Jev but do not override the headline-dimension dominance guard. Qualification rank, win-loss record, RP rate, elimination record, match sample size, and DQ observations are contextual evidence; they are not added together as if they were interchangeable scoring points.
 
 Statbotics match predictions are compared with completed qualification match scores to provide an event-level calibration summary. Alliance scores are not attributed to individual robots. The app does not infer robot-specific reliability, mechanism capability, defense, cycle time, or driver skill from shared alliance scores.
 
