@@ -47,7 +47,7 @@ test('returns the selected pair and only supplied Jev probabilities', async () =
     const keys = Object.keys(body.questions.best_pair.criteria);
     return new Response(JSON.stringify({
       model: 'jev-test',
-      answers: { best_pair: { type: 'choice', choice: keys[0], confidence: 0.8, probabilities: { [keys[0]]: 0.8 } } },
+      answers: { best_pair: { type: 'choice', choice: keys[0], confidence: 0.8, probabilities: { [keys[0]]: 0.8, [keys[1]]: null } } },
       usage: { input_tokens: 123 }
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
