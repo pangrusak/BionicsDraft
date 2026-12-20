@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BionicsDraft</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>BionicsDraft</h1>
+      <p>Three-team alliance evaluation</p>
+
+      <form id="event-form">
+        <label>
+          Event key
+          <input id="event-key" name="event" value="2026mawne" required />
+        </label>
+        <label>
+          Anchor team
+          <input id="anchor-team" name="team" type="number" min="1" value="4909" required />
+        </label>
+        <button type="submit">Load event</button>
+      </form>
+
+      <p id="status" role="status">Enter an event key and load its data.</p>
+
+      <section>
+        <h2>Best partner combinations</h2>
+        <p id="alliance-summary">No event loaded.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Partner 1</th>
+              <th>Partner 2</th>
+              <th>Combined EPA</th>
+              <th>Auto</th>
+              <th>Teleop</th>
+              <th>Endgame</th>
+            </tr>
+          </thead>
+          <tbody id="alliances"></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Event teams</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Team</th>
+              <th>Name</th>
+              <th>Total EPA</th>
+              <th>Auto</th>
+              <th>Teleop</th>
+              <th>Endgame</th>
+              <th>Event rank</th>
+              <th>Record</th>
+            </tr>
+          </thead>
+          <tbody id="teams"></tbody>
+        </table>
+      </section>
+
+      <footer>
+        Data: <a href="https://www.statbotics.io/" target="_blank" rel="noreferrer">Statbotics</a>
+        and <a href="https://www.thebluealliance.com/" target="_blank" rel="noreferrer">The Blue Alliance</a>.
+      </footer>
+    </main>
+  </body>
+</html>
