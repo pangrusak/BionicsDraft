@@ -48,7 +48,8 @@ export default async function handler(req, res) {
       tba: {
         teams: tbaTeams,
         matches: tbaMatches
-      }
+      },
+      first
     });
   } catch (error) {
     return res.status(502).json({ error: error.message });
