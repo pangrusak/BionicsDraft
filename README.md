@@ -26,6 +26,17 @@ The event page accepts the `match_subjective` and `pit_scouting` CSV or JSON exp
 
 Imports are matched to the selected event using `eventKey`; records for another event and records without a valid team number are skipped. Strategist notes and pit reports are passed as qualitative evidence with report and match sample counts. They are not converted into EPA, and absent reports are not counted as failures. The importer does not currently ingest the ZIP directly, robot photos, the `matches` schedule export, or the objective `match_metrics` collection (which Bionic Scouting excludes from its normal export page).
 
+## Alliance analysis features
+
+After Jev selects a partner pair, the app generates four additional views:
+
+- **Role compatibility:** compares each alliance member's autonomous, teleop, and endgame EPA with event medians. It highlights phase strengths, gaps, and overlap. These are relative scoring profiles, not verified robot mechanisms or assigned match roles.
+- **Reliability and consistency evidence:** counts explicit positive and issue-related language in imported scout notes, reports the number of observed matches and pit reports, displays TBA DQ flags, and shows an EPA standard-deviation/coefficient-of-variation proxy when Statbotics supplies it. EPA spread is event-level statistical variation, not a robot failure rate. Subjective note counts are not objective reliability measurements; no report is never treated as a failure.
+- **Scout disagreement detection:** flags imported positive and negative descriptions attached to the same match, or conflicting language across the imported sample. These are review prompts, not automatic judgments about which scout is correct.
+- **Qualification match strategy:** finds the next unplayed qualification match containing the anchor team, identifies its opponents, and produces a short planning brief based on the alliance's relative EPA phase profile and the opponent's available EPA. It does not invent autonomous routines, field tactics, or win probabilities.
+
+The current Bionic Scouting export importer supports subjective notes and pit reports. It does not yet import objective `match_metrics` data, because that collection is not included in the normal export page. Consequently, measured cycle-time consistency, autonomous success rates, mechanism uptime, and per-match robot-specific failure rates remain unavailable until objective observations can be imported. TBA DQ flags are shown as official match observations but are not treated as proof of a mechanical failure.
+
 ## Requirements
 
 - Node.js 20+
