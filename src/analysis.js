@@ -94,7 +94,7 @@ export function summarizeObjectiveMetrics(profile) {
   return {
     recordCount: Number(profile?.objectiveMetricRecordCount ?? records.length),
     analyzedRecordCount: records.length,
-    matchCount: Number(profile?.objectiveMetricMatchCount ?? matches.size),
+    matchCount: Math.max(Number(profile?.objectiveMetricMatchCount || 0), matches.size),
     numeric: numericSummary,
     boolean: booleanSummary,
     categorical: categoricalSummary,
@@ -119,7 +119,7 @@ function reliabilityEvidence(profile, team) {
     ...(Array.isArray(profile?.objectiveMetricMatchKeys) ? profile.objectiveMetricMatchKeys : []),
     ...matches
   ]);
-  const observedMatchCount = Math.max(observed, allObservedMatchKeys.size, Number(profile?.objectiveMetricMatchCount || 0));
+  const observedMatchCount = Math.max(observed, allObservedMatchKeys.size, Number(objectiveMetrics.matchCount || 0), Number(profile?.objectiveMetricMatchCount || 0));
   const sampleCount = observedMatchCount + Number(profile?.pitReportCount || 0);
   const epaMean = team?.epaStats?.mean;
   const epaSd = team?.epaStats?.sd;
