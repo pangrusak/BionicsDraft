@@ -1,4 +1,6 @@
 import { fetchFirstEventData } from '../src/first-api.js';
+import { analyzeAlliance } from '../src/analysis.js';
+import { analyzeAlliance } from '../src/analysis.js';
 import {
   buildChoiceQuestion,
   buildFinalJevQuestions,
@@ -54,6 +56,7 @@ async function loadAuthoritativeEventData(event, tbaKey) {
   return {
     teams,
     first,
+    tbaMatches,
     matchCalibration: summarizeMatchCalibration(statboticsMatches),
     qualificationMatchCount: tbaMatches.filter((match) => match.comp_level === 'qm').length
   };
@@ -244,6 +247,13 @@ export default async function handler(req, res) {
       probability: probabilities[pair.key]
     })).filter((pair) => typeof pair.probability === 'number' && Number.isFinite(pair.probability))
       .sort((a, b) => b.probability - a.probability).slice(0, 10);
+    const allianceAnalysis = selected ? analyzeAlliance({
+      teams: eventData.teams,
+      anchorTeam,
+      partnerTeams: [selected.first.team, selected.second.team],
+      scoutingProfiles,
+      matches: eventData.tbaMatches
+    }) : null;
 
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({
@@ -266,7 +276,8 @@ export default async function handler(req, res) {
       evaluatedCount: evaluation.finalists.length,
       selectionRounds: evaluation.selectionRounds,
       qualificationMatchCount: eventData.qualificationMatchCount,
-      matchCalibration: eventData.matchCalibration
+      matchCalibration: eventData.matchCalibration,
+      allianceAnalysis
     });
   } catch (error) {
     if (error.status === 429) {
