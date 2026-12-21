@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Provide a valid event key, e.g. 2026mawne." });
   }
 
-  const tbaKey = process.env.TBA_AUTH_KEY;
+  const tbaKey = String(req.headers['x-bionics-tba-key'] || process.env.TBA_AUTH_KEY || '').trim();
   if (!tbaKey) {
     return res.status(500).json({ error: "TBA_AUTH_KEY is not configured on the server." });
   }
@@ -35,10 +35,13 @@ export default async function handler(req, res) {
       getJson(`${STATBOTICS_BASE}/matches?event=${encodeURIComponent(event)}&limit=1000`),
       getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/teams/simple`, { headers }),
       getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/matches/simple`, { headers }),
-      fetchFirstEventData(event)
+      fetchFirstEventData(event, {
+        FIRST_API_USERNAME: String(req.headers['x-bionics-first-username'] || process.env.FIRST_API_USERNAME || '').trim(),
+        FIRST_API_TOKEN: String(req.headers['x-bionics-first-token'] || process.env.FIRST_API_TOKEN || '').trim()
+      })
     ]);
 
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
       event,
       statbotics: {
