@@ -31,7 +31,7 @@ test('isolates unavailable AGame endpoints', async () => {
     ? new Response('upstream unavailable', { status: 503 })
     : new Response(JSON.stringify({ ok: true }), { status: 200 });
   try {
-    const result = await fetchAgameEventData('2026orore', '');
+    const result = await fetchAgameEventData('2026test', '');
     assert.equal(result.available, true);
     assert.equal(result.configured, false);
     assert.equal(result.availableCount, 11);
