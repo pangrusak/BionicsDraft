@@ -103,8 +103,12 @@ document.querySelector("#test-agame").addEventListener("click", async () => {
     if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
     const details = Object.entries(payload.endpoints || {})
       .map(([name, result]) => name + ": " + (result.available ? "OK" : "unavailable")).join("; ");
+    const seasonDetails = Object.entries(payload.season?.endpoints || {})
+      .map(([name, result]) => name + ": " + (result.available ? "OK" : "unavailable")).join("; ");
     status.textContent = "AGame connection " + (payload.available ? "successful" : "failed")
-      + " (" + payload.availableCount + "/" + payload.endpointCount + " event endpoints). " + details;
+      + " (" + payload.availableCount + "/" + payload.endpointCount + " event endpoints; "
+      + (payload.season?.availableCount || 0) + "/" + (payload.season?.endpointCount || 0)
+      + " season endpoints). Event: " + details + " Season: " + seasonDetails;
   } catch (error) {
     status.textContent = "AGame connection failed: " + error.message;
   }
