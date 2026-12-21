@@ -2,7 +2,7 @@ const fields = {
   "tba-key": "tbaKey",
   "typesafe-key": "typesafeKey",
   "first-username": "firstUsername",
-  "first-token": "firstToken",
+  "first-token": "firstToken",\n  "agame-key": "agameKey",
   "jev-model": "jevModel"
 };
 const status = document.querySelector("#settings-status");
@@ -79,5 +79,34 @@ document.querySelector("#test-first").addEventListener("click", async () => {
       + payload.rankingCount + " official rankings returned for " + event + ".";
   } catch (error) {
     status.textContent = "FIRST connection failed: " + error.message;
+  }
+});
+
+
+document.querySelector("#test-agame").addEventListener("click", async () => {
+  const event = document.querySelector("#test-event-key").value.trim().toLowerCase();
+  const key = document.querySelector("#agame-key").value.trim()
+    || sessionStorage.getItem("bionicsdraft.agameKey") || "";
+  if (!/^[0-9]{4}[a-z0-9]+$/.test(event)) {
+    status.textContent = "Enter a valid event key, such as 2026orore.";
+    return;
+  }
+  if (!key) {
+    status.textContent = "Enter your FRC Analytics (AGame) API key first.";
+    return;
+  }
+  status.textContent = "Testing FRC Analytics (AGame) endpoints...";
+  try {
+    const response = await fetch("/api/agame-status?event=" + encodeURIComponent(event), {
+      headers: { "x-bionics-agame-key": key }
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
+    const details = Object.entries(payload.endpoints || {})
+      .map(([name, result]) => name + ": " + (result.available ? "OK" : "unavailable")).join("; ");
+    status.textContent = "AGame connection " + (payload.available ? "successful" : "failed")
+      + " (" + payload.availableCount + "/" + payload.endpointCount + " endpoints). " + details;
+  } catch (error) {
+    status.textContent = "AGame connection failed: " + error.message;
   }
 });
