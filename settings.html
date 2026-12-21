@@ -28,7 +28,7 @@
         <p>Connect the data providers used by the workbench.</p>
       </div>
       <p>Credentials are stored in this browser tab's session storage and sent only to this BionicsDraft server over HTTPS when a request needs them.</p>
-      <p class="note">Keys are not saved to the repository or Vercel. Closing the browser tab clears these session values. Anyone with access to this browser session can still use them. Do not use a shared or public computer.</p>
+      <p class="note">Browser-entered credentials are kept only in this tab session. For production, configure <code>AGAME_API_KEY</code> as a Vercel Secret so the server can use it without exposing it to browsers. <a href="https://vercel.com/pangrusak/bionicsdraft/settings/environment-variables" target="_blank" rel="noreferrer">Open BionicsDraft environment variables in Vercel</a>.</p>
       <form id="settings-form">
         <label>The Blue Alliance API key (required for event data)
           <input id="tba-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste TBA Read API key" />
