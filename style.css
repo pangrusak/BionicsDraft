@@ -70,3 +70,16 @@ footer {
   font-weight: bold;
   background: #f1f6ff;
 }
+
+
+.settings-card {
+  max-width: 720px;
+  padding: 18px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin: 24px auto;
+}
+.settings-card label { margin: 14px 0; }
+.settings-card input { width: min(100%, 520px); box-sizing: border-box; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.settings-status { min-height: 1.5em; }
