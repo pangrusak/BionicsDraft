@@ -328,7 +328,8 @@ export default async function handler(req, res) {
         availableCount: eventData.agame.availableCount,
         endpointCount: eventData.agame.endpointCount,
         endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, {
-          available: result.available, error: result.error || null
+          available: result.available, error: result.error || null,
+          data: result.available ? result.data : null
         }]))
       },
       agameTeamContext,
