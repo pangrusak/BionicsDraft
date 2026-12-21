@@ -230,7 +230,7 @@ function renderValidation(ranked, heldOutStats, cutoffTimestamp, futureCount) {
     ["Top 2", aggregateGroup(evaluated.slice(0, 2).map((item) => item.later))],
     ["Top 5", aggregateGroup(evaluated.slice(0, 5).map((item) => item.later))],
     ["Top 10", aggregateGroup(evaluated.slice(0, 10).map((item) => item.later))],
-    ["Remaining field", aggregateGroup(evaluated.slice(10).map((item) => item.later))]
+    ["Ranks 3+", aggregateGroup(evaluated.slice(2).map((item) => item.later))]
   ];
   const laterAppearances = heldOutStats.reduce((sum, item) => sum + item.matches, 0);
   validationSummary.textContent = futureCount
