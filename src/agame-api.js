@@ -92,18 +92,21 @@ export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
     const result = await fetchEndpoints(paths, apiKey);
     return [team, result];
   }));
-  const comparisons = {};
+  const pairs = [];
   for (let i = 0; i < teams.length; i += 1) {
-    for (let j = i + 1; j < teams.length; j += 1) {
-      const a = teams[i], b = teams[j];
-      const pairKey = a + '_' + b;
-      const [comparison, headToHead] = await Promise.all([
-        fetchEndpoints({ comparison: '/teams/compare/' + a + '/' + b + '/' + year }, apiKey),
-        fetchEndpoints({ headToHead: '/teams/' + a + '/vs/' + b + '/' + year }, apiKey)
-      ]);
-      comparisons[pairKey] = { comparison: comparison.endpoints.comparison, headToHead: headToHead.endpoints.headToHead };
-    }
+    for (let j = i + 1; j < teams.length; j += 1) pairs.push([teams[i], teams[j]]);
   }
+  const comparisonRows = await Promise.all(pairs.map(async ([a, b]) => {
+    const [comparison, headToHead] = await Promise.all([
+      fetchEndpoints({ comparison: '/teams/compare/' + a + '/' + b + '/' + year }, apiKey),
+      fetchEndpoints({ headToHead: '/teams/' + a + '/vs/' + b + '/' + year }, apiKey)
+    ]);
+    return [a + '_' + b, {
+      comparison: comparison.endpoints.comparison,
+      headToHead: headToHead.endpoints.headToHead
+    }];
+  }));
+  const comparisons = Object.fromEntries(comparisonRows);
   return {
     configured: Boolean(apiKey),
     teams: Object.fromEntries(teamResults),
