@@ -115,6 +115,17 @@
         <p class="note">Only pairs dominated across all four headline EPA metrics (total, auto, teleop, and endgame) are removed. Detailed game-specific scoring components and RP estimates still go to Jev, but do not drive this filter. Jev's selection probabilities are not match-win probabilities or calibrated accuracy. Match scores are alliance-level and cannot establish individual robot reliability. Use this as a scouting shortlist, then validate with direct scouting.</p>
       </section>
 
+      <section id="agame-context" hidden>
+        <div class="section-heading"><div><h2>FRC Analytics (AGame)</h2></div></div>
+        <p class="note">Event-level context and selected-alliance season evidence from AGame. These results may overlap with TBA and Statbotics and are not independent robot-level scouting.</p>
+        <h3>Event data sources</h3>
+        <div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>Status</th><th>Details</th></tr></thead><tbody id="agame-event-context"></tbody></table></div>
+        <h3>Selected alliance team data</h3>
+        <div class="table-wrap"><table><thead><tr><th>Team</th><th>Available sources</th><th>Team endpoints</th></tr></thead><tbody id="agame-team-context"></tbody></table></div>
+        <h3>Pairwise comparisons</h3>
+        <div class="table-wrap"><table><thead><tr><th>Teams</th><th>Season comparison</th><th>Head-to-head history</th></tr></thead><tbody id="agame-comparisons"></tbody></table></div>
+      </section>
+
       <section id="draft-board-section">
         <div class="section-heading"><div><h2>Local draft board</h2></div></div>
         <p class="note">Save candidate pairs, track their status, and attach scouting notes. The board stays in this browser's local storage and is not included in Jev API requests or analysis-report exports.</p>
