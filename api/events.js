@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Provide a valid FRC season year." });
   }
 
-  const tbaKey = process.env.TBA_AUTH_KEY;
+  const tbaKey = String(req.headers['x-bionics-tba-key'] || process.env.TBA_AUTH_KEY || '').trim();
   if (!tbaKey) {
     return res.status(500).json({ error: "TBA_AUTH_KEY is not configured on the server." });
   }
@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     }
 
     const events = await response.json();
-    res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({ year: Number(year), events });
   } catch (error) {
     return res.status(502).json({ error: error.message });
