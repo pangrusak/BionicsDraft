@@ -54,7 +54,8 @@ function credentialHeaders() {
     "x-bionics-typesafe-key": "typesafeKey",
     "x-bionics-first-username": "firstUsername",
     "x-bionics-first-token": "firstToken",
-    "x-bionics-agame-key": "agameKey"
+    "x-bionics-agame-key": "agameKey",
+    "x-bionics-nexus-key": "nexusKey"
   };
   for (const [header, key] of Object.entries(values)) {
     const value = sessionStorage.getItem("bionicsdraft." + key);
@@ -308,6 +309,97 @@ function savePairToDraftBoard(pair, eventKey, anchorTeam) {
   });
   writeDraftBoard(items);
   jevStatusNode.textContent = "Saved pair " + pair.first.team + " + " + pair.second.team + " to the local draft board.";
+}
+
+
+async function loadNexusContext(eventKey) {
+  const section = document.querySelector("#nexus-context");
+  const status = document.querySelector("#nexus-status");
+  const liveNode = document.querySelector("#nexus-live");
+  const teamsNode = document.querySelector("#nexus-teams");
+  const alliancesNode = document.querySelector("#nexus-alliances");
+  const payloadNode = document.querySelector("#nexus-payloads");
+  if (!section || !status) return;
+  section.hidden = false;
+  status.textContent = "Loading Nexus live event, pit, inspection, and alliance data...";
+  liveNode.replaceChildren();
+  teamsNode.replaceChildren();
+  alliancesNode.replaceChildren();
+  payloadNode.replaceChildren();
+  try {
+    const response = await fetch("/api/nexus?event=" + encodeURIComponent(eventKey), {
+      headers: credentialHeaders()
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
+    const endpoints = payload.endpoints || {};
+    const live = endpoints.live?.data || {};
+    const matches = Array.isArray(live.matches) ? live.matches : [];
+    const current = live.nowQueuing || "No current queuing status reported";
+    const summary = document.createElement("p");
+    summary.textContent = current + " · " + matches.length + " scheduled match(es)"
+      + (live.dataAsOfTime ? " · Updated " + new Date(live.dataAsOfTime).toLocaleString() : "");
+    liveNode.append(summary);
+    for (const match of matches.filter((item) => item.status || item.times).slice(0, 12)) {
+      const row = document.createElement("tr");
+      const label = document.createElement("td");
+      label.textContent = match.label || match.description || "Scheduled match";
+      const state = document.createElement("td");
+      state.textContent = match.status || "Scheduled";
+      const teams = document.createElement("td");
+      teams.textContent = "Red: " + (match.redTeams || []).join(", ") + " · Blue: " + (match.blueTeams || []).join(", ");
+      const timing = document.createElement("td");
+      const times = match.times || {};
+      timing.textContent = ["estimatedQueueTime", "estimatedOnDeckTime", "estimatedOnFieldTime", "estimatedStartTime"]
+        .filter((key) => times[key]).map((key) => key.replace("estimated", "").replace("Time", "") + ": " + new Date(times[key]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})).join(" · ") || "No estimates";
+      row.append(label,state,teams,timing);
+      liveNode.append(row);
+    }
+    const pits = endpoints.pits?.data || {};
+    const inspection = endpoints.inspection?.data || {};
+    const teams = Array.isArray(endpoints.teams?.data) ? endpoints.teams.data : [];
+    for (const team of [...new Set([...teams.map(String), ...Object.keys(pits), ...Object.keys(inspection)])]
+      .sort((a,b) => Number(a)-Number(b))) {
+      const row = document.createElement("tr");
+      for (const value of [team, pits[team] || "—", inspection[team]?.status || (inspection[team]?.inspected ? "complete" : "—"),
+        inspection[team]?.queuePosition ?? "—"]) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.append(cell);
+      }
+      teamsNode.append(row);
+    }
+    const alliances = endpoints.alliances?.data;
+    if (Array.isArray(alliances)) {
+      alliances.forEach((alliance,index) => {
+        const row = document.createElement("tr");
+        [index + 1, ...(Array.isArray(alliance) ? alliance : [])].forEach((value) => {
+          const cell = document.createElement("td");
+          cell.textContent = value == null ? "—" : String(value);
+          row.append(cell);
+        });
+        alliancesNode.append(row);
+      });
+    }
+    for (const [name, endpoint] of Object.entries(endpoints)) {
+      const details = document.createElement("details");
+      const summaryNode = document.createElement("summary");
+      summaryNode.textContent = name + " · " + (endpoint.available ? "available" : "unavailable");
+      const pre = document.createElement("pre");
+      pre.textContent = endpoint.available ? JSON.stringify(endpoint.data, null, 2) : (endpoint.error || "No data");
+      details.append(summaryNode,pre);
+      payloadNode.append(details);
+    }
+    status.textContent = "Nexus: " + payload.availableCount + "/" + payload.endpointCount
+      + " endpoints returned data. The events endpoint verifies the key; live event features depend on the event using Nexus.";
+    const events = endpoints.events?.data;
+    if (events && !events[eventKey]) {
+      status.textContent += " This event is not currently listed among Nexus-tracked events.";
+    }
+  } catch (error) {
+    status.textContent = "Nexus unavailable: " + error.message
+      + ". Configure NEXUS_API_KEY in Vercel or enter a pull key in Settings.";
+  }
 }
 
 function renderAgameContext(payload) {
@@ -731,6 +823,7 @@ form.addEventListener("submit", async (event) => {
       ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
       : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
     statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
+    loadNexusContext(eventKey);
     await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
