@@ -33,9 +33,18 @@ function isCompleted(match) {
     && Number.isFinite(Number(blue)) && Number(red) >= 0 && Number(blue) >= 0;
 }
 
-function resultPostedTimestamp(match) {
-  const value = Number(match.post_result_time);
+function timestampFrom(match, field) {
+  const value = Number(match[field]);
   return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function chooseTimestampField(matches) {
+  // Use one timestamp field consistently across the whole replay. Mixing
+  // result-posted and match-start timestamps would create a false timeline.
+  for (const field of ["post_result_time", "actual_time", "time"]) {
+    if (matches.every((match) => timestampFrom(match, field) != null)) return field;
+  }
+  return null;
 }
 
 function makeStats() {
@@ -186,7 +195,7 @@ function renderSnapshot(ranked, snapshotStats, anchor, cutoff, cutoffTimestamp, 
   const anchorStats = snapshotStats.find((item) => item.team === anchor);
   snapshotSummary.textContent = "Snapshot taken at " + formatTime(cutoffTimestamp)
     + ", when qualification match " + cutoff + " results were posted. " + snapshotCount
-    + " completed qualification matches had timestamps at or before that point. Match numbers may run out of order.";
+    + " completed qualification matches had " + latestReplay.timestampLabel + " at or before that point. Match numbers may run out of order.";
   renderMetricStrip(snapshotMetrics, [
     { label: "Anchor record", value: anchorStats ? formatRecord(anchorStats) : "No data" },
     { label: "Other teams ranked", value: String(ranked.length) },
@@ -293,17 +302,24 @@ form.addEventListener("submit", async (event) => {
     if (!teams.includes(anchor)) throw new Error("Anchor team " + anchor + " was not found in " + eventKey + ".");
 
     const allMatches = (payload.tba?.matches || [])
-      .map((match) => ({ match, number: qualificationNumber(match), timestamp: resultPostedTimestamp(match) }))
+      .map((match) => ({ match, number: qualificationNumber(match) }))
       .filter((item) => item.number != null && isCompleted(item.match));
     const reference = allMatches.find((item) => item.number === cutoff);
     if (!reference) throw new Error("Qualification match " + cutoff + " is not completed or was not found.");
-    if (reference.timestamp == null) {
-      throw new Error("The selected match has no result-posted timestamp. A chronological replay cannot be built from this event data.");
+    const timestampField = chooseTimestampField(allMatches.map((item) => item.match));
+    if (!timestampField) {
+      throw new Error("This event does not provide a complete set of usable match timestamps. The replay cannot safely establish a chronological cutoff.");
     }
-    const timestamped = allMatches.filter((item) => item.timestamp != null);
-    const missingTimestamps = allMatches.length - timestamped.length;
-    const before = timestamped.filter((item) => item.timestamp <= reference.timestamp);
-    const after = timestamped.filter((item) => item.timestamp > reference.timestamp);
+    for (const item of allMatches) item.timestamp = timestampFrom(item.match, timestampField);
+    const before = allMatches.filter((item) => item.timestamp <= reference.match[timestampField]);
+    const after = allMatches.filter((item) => item.timestamp > reference.match[timestampField]);
+    reference.timestamp = timestampFrom(reference.match, timestampField);
+    const timestampLabels = {
+      post_result_time: "result publication time",
+      actual_time: "actual match start time (result publication times unavailable)",
+      time: "scheduled match time (actual times unavailable)"
+    };
+    const timestampLabel = timestampLabels[timestampField];
     if (!before.length) throw new Error("No timestamped completed qualification matches were found at this cutoff.");
     const beforeMatches = before.map((item) => item.match);
     const afterMatches = after.map((item) => item.match);
@@ -313,9 +329,9 @@ form.addEventListener("submit", async (event) => {
     const ranked = rankTeams(snapshotStats, ratings, anchor);
     const validation = renderValidation(ranked, heldOutStats, reference.timestamp, after.length);
     latestReplay = {
-      eventKey, anchor, cutoff, cutoffTimestamp: reference.timestamp,
+      eventKey, anchor, cutoff, cutoffTimestamp: reference.timestamp, timestampField, timestampLabel,
       snapshotStats, heldOutStats, ranked, validation,
-      beforeCount: before.length, afterCount: after.length, missingTimestamps
+      beforeCount: before.length, afterCount: after.length
     };
     renderSnapshot(ranked, snapshotStats, anchor, cutoff, reference.timestamp, before.length);
     resultsNode.hidden = false;
