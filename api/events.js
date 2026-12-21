@@ -13,7 +13,7 @@ export default async function handler(req, res) {
 
   const tbaKey = String(req.headers['x-bionics-tba-key'] || process.env.TBA_AUTH_KEY || '').trim();
   if (!tbaKey) {
-    return res.status(500).json({ error: "TBA_AUTH_KEY is not configured on the server." });
+    return res.status(500).json({ error: "Add a TBA API key in API settings or configure TBA_AUTH_KEY on the server." });
   }
 
   try {
