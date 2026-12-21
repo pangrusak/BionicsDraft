@@ -194,7 +194,7 @@ function renderSnapshot(ranked, snapshotStats, anchor, cutoff, cutoffTimestamp, 
   const chosen = ranked.slice(0, 2);
   const anchorStats = snapshotStats.find((item) => item.team === anchor);
   snapshotSummary.textContent = "Snapshot taken at " + formatTime(cutoffTimestamp)
-    + ", when qualification match " + cutoff + " results were posted. " + snapshotCount
+    + ", using qualification match " + cutoff + " as the time boundary. " + snapshotCount
     + " completed qualification matches had " + latestReplay.timestampLabel + " at or before that point. Match numbers may run out of order.";
   renderMetricStrip(snapshotMetrics, [
     { label: "Anchor record", value: anchorStats ? formatRecord(anchorStats) : "No data" },
