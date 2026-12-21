@@ -1,4 +1,6 @@
 const BASE = 'https://frc.agameserver.org/api';
+const CACHE_TTL = 5 * 60 * 1000;
+const cache = new Map();
 
 async function getJson(path, apiKey) {
   const headers = { Accept: 'application/json' };
@@ -29,17 +31,19 @@ function compact(value, depth = 0) {
   return null;
 }
 
-export async function fetchAgameEventData(eventKey, apiKey = '') {
-  const event = encodeURIComponent(eventKey);
-  const paths = {
-    insights: '/event/' + event + '/insights',
-    scheduleStrength: '/event/' + event + '/schedule_strength',
-    chaos: '/event/' + event + '/chaos',
-    upsets: '/event/' + event + '/upsets'
-  };
+async function cachedJson(path, apiKey) {
+  const key = path;
+  const current = cache.get(key);
+  if (current && Date.now() - current.at < CACHE_TTL) return current.data;
+  const data = compact(await getJson(path, apiKey));
+  cache.set(key, { at: Date.now(), data });
+  return data;
+}
+
+async function fetchEndpoints(paths, apiKey) {
   const entries = await Promise.all(Object.entries(paths).map(async ([name, path]) => {
     try {
-      return [name, { available: true, data: compact(await getJson(path, apiKey)) }];
+      return [name, { available: true, data: await cachedJson(path, apiKey) }];
     } catch (error) {
       return [name, { available: false, error: String(error.message || error).slice(0, 240) }];
     }
@@ -47,10 +51,62 @@ export async function fetchAgameEventData(eventKey, apiKey = '') {
   const endpoints = Object.fromEntries(entries);
   const availableCount = entries.filter(([, result]) => result.available).length;
   return {
-    configured: Boolean(apiKey),
     available: availableCount > 0,
     availableCount,
     endpointCount: entries.length,
     endpoints
+  };
+}
+
+export async function fetchAgameEventData(eventKey, apiKey = '') {
+  const event = encodeURIComponent(eventKey);
+  const paths = {
+    event: '/event/' + event,
+    teams: '/event/' + event + '/teams',
+    matches: '/event/' + event + '/matches',
+    rankings: '/event/' + event + '/rankings',
+    details: '/event/' + event + '/details',
+    alliances: '/event/' + event + '/alliances',
+    insights: '/event/' + event + '/insights',
+    scheduleStrength: '/event/' + event + '/schedule_strength',
+    chaos: '/event/' + event + '/chaos',
+    upsets: '/event/' + event + '/upsets',
+    predictions: '/predict/event/' + event,
+    liveWebcast: '/event/' + event + '/webcasts/live'
+  };
+  const result = await fetchEndpoints(paths, apiKey);
+  return { configured: Boolean(apiKey), ...result };
+}
+
+export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
+  const teams = [...new Set((teamNumbers || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 3);
+  const teamResults = await Promise.all(teams.map(async (team) => {
+    const id = encodeURIComponent(team);
+    const season = encodeURIComponent(year);
+    const paths = {
+      summary: '/team/' + id + '/summary/' + season,
+      matchStats: '/team/' + id + '/match-stats/' + season,
+      oprs: '/team/' + id + '/oprs/' + season,
+      events: '/team/' + id + '/events/' + season
+    };
+    const result = await fetchEndpoints(paths, apiKey);
+    return [team, result];
+  }));
+  const comparisons = {};
+  for (let i = 0; i < teams.length; i += 1) {
+    for (let j = i + 1; j < teams.length; j += 1) {
+      const a = teams[i], b = teams[j];
+      const pairKey = a + '_' + b;
+      const [comparison, headToHead] = await Promise.all([
+        fetchEndpoints({ comparison: '/teams/compare/' + a + '/' + b + '/' + year }, apiKey),
+        fetchEndpoints({ headToHead: '/teams/' + a + '/vs/' + b + '/' + year }, apiKey)
+      ]);
+      comparisons[pairKey] = { comparison: comparison.endpoints.comparison, headToHead: headToHead.endpoints.headToHead };
+    }
+  }
+  return {
+    configured: Boolean(apiKey),
+    teams: Object.fromEntries(teamResults),
+    comparisons
   };
 }
