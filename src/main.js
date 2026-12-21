@@ -478,7 +478,7 @@ function applyShortlistFilters() {
   const minimum = Number(document.querySelector("#minimum-probability").value || 0);
   const excluded = new Set(
     document.querySelector("#unavailable-teams").value
-      .split(/[\\s,;]+/)
+      .split(/[\s,;]+/)
       .map((value) => Number(value))
       .filter((value) => Number.isInteger(value) && value > 0)
   );
