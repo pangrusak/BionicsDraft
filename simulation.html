@@ -43,7 +43,7 @@
           </label>
           <button type="submit">Run replay</button>
         </form>
-        <p class="note">The selected match is the time boundary, not a numeric match-number boundary. All completed qualification matches whose results were posted at or before that match's result-posted time are included, even if match numbers ran out of order. Matches without result-posted timestamps are excluded.</p>
+        <p class="note">The selected match is the time boundary, not a numeric match-number boundary. The replay uses one timestamp field consistently for the event: result publication time when available for every completed match, otherwise actual match start time, otherwise scheduled match time. It never mixes timestamp types. Match numbers may run out of order.</p>
         <p id="simulation-status" role="status">Enter an event key and run the replay.</p>
       </section>
 
