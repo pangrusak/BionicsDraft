@@ -131,6 +131,20 @@
         <div class="table-wrap"><table><thead><tr><th>Teams</th><th>Season comparison</th><th>Head-to-head history</th></tr></thead><tbody id="agame-comparisons"></tbody></table></div>
       </section>
 
+      <section id="nexus-context" hidden>
+        <div class="section-heading"><div><h2>FRC Nexus live event data</h2></div></div>
+        <p id="nexus-status" class="note" role="status">Nexus data has not been requested.</p>
+        <h3>Live queue and match timing</h3>
+        <div id="nexus-live"></div>
+        <div class="table-wrap"><table><thead><tr><th>Match</th><th>Status</th><th>Teams</th><th>Estimated timing</th></tr></thead><tbody id="nexus-live-matches"></tbody></table></div>
+        <h3>Team pits and inspection</h3>
+        <div class="table-wrap"><table><thead><tr><th>Team</th><th>Pit</th><th>Inspection</th><th>Queue position</th></tr></thead><tbody id="nexus-teams"></tbody></table></div>
+        <h3>Playoff alliances</h3>
+        <div class="table-wrap"><table><thead><tr><th>Alliance</th><th>Captain</th><th>Pick 1</th><th>Pick 2</th></tr></thead><tbody id="nexus-alliances"></tbody></table></div>
+        <details><summary>Raw Nexus endpoint responses</summary><div id="nexus-payloads"></div></details>
+        <p class="note">Live status is only meaningful at events using Nexus for queuing. Match timestamps are estimates and can change. Data provided by <a href="https://frc.nexus/" target="_blank" rel="noreferrer">FRC Nexus</a>.</p>
+      </section>
+
       <section id="draft-board-section">
         <div class="section-heading"><div><h2>Local draft board</h2></div></div>
         <p class="note">Save candidate pairs, track their status, and attach scouting notes. The board stays in this browser's local storage and is not included in Jev API requests or analysis-report exports.</p>
