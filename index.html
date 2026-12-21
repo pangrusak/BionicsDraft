@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BionicsDraft</title>
+    <meta name="theme-color" content="#173c30" />
+    <title>BionicsDraft | Alliance workbench</title>
     <link rel="icon" type="image/png" href="/bionicslogo.png" />
     <link rel="apple-touch-icon" href="/bionicslogo.png" />
     <link rel="stylesheet" href="/style.css" />
@@ -12,186 +13,163 @@
   <body>
     <main>
       <header class="site-header">
-        <img class="site-logo" src="/bionicslogo.png" alt="Bionics logo" />
-        <div><h1>BionicsDraft</h1>
-        <p>Three-team alliance evaluation</p></div>
+        <a class="brand" href="/" aria-label="BionicsDraft home">
+          <img class="site-logo" src="/bionicslogo.png" alt="" />
+          <span><strong>BionicsDraft</strong><small>Alliance workbench</small></span>
+        </a>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a class="active" href="/" aria-current="page">Workbench</a>
+          <a href="/methodology.html">Methodology</a>
+          <a href="/settings.html">Settings</a>
+        </nav>
       </header>
-      <p><a href="/settings.html">API settings</a> · Configure your own data-provider credentials and Jev model.</p>
 
-      <form id="event-form">
-        <label>
-          Season
-          <select id="event-year" name="year"></select>
-        </label>
-        <label>
-          Event
-          <select id="event-select" name="event">
-            <option value="">Choose an event</option>
-          </select>
-        </label>
-        <label>
-          <input id="include-unofficial" name="include-unofficial" type="checkbox" />
-          Include unofficial events
-        </label>
-        <label>
-          Or enter an event ID
-          <input id="custom-event-key" name="custom-event" placeholder="e.g. 2026mawne" />
-        </label>
-        <label>
-          Anchor team
-          <input id="anchor-team" name="team" type="number" min="1" value="4909" required />
-        </label>
-        <button type="submit">Load event</button>
-      </form>
+      <section class="page-intro" id="event-setup">
+        <div>
+          <p class="section-kicker">FRC · ALLIANCE SELECTION</p>
+          <h1>Build a stronger alliance.</h1>
+          <p class="intro-copy">Load an event, review the numbers, bring in scouting evidence, and keep a shortlist of partners worth a closer look.</p>
+        </div>
+        <form id="event-form">
+          <label>Season
+            <select id="event-year" name="year"></select>
+          </label>
+          <label class="event-field">Event
+            <select id="event-select" name="event">
+              <option value="">Choose an event</option>
+            </select>
+          </label>
+          <label class="check-label">
+            <input id="include-unofficial" name="include-unofficial" type="checkbox" />
+            Include unofficial events
+          </label>
+          <label>Or enter an event ID
+            <input id="custom-event-key" name="custom-event" placeholder="e.g. 2026mawne" />
+          </label>
+          <label>Anchor team
+            <input id="anchor-team" name="team" type="number" min="1" value="4909" required />
+          </label>
+          <button type="submit">Load event</button>
+        </form>
+        <div class="status-strip">
+          <p id="event-list-status" role="status"></p>
+          <p id="status" role="status">Choose an event or enter an event ID.</p>
+        </div>
+      </section>
 
-      <section class="scouting-import">
-        <h2>Bionic Scouting data</h2>
-        <p class="note">Import <code>match_subjective</code>, <code>pit_scouting</code>, and <code>match_metrics</code> CSV or JSON exports. The upstream Bionic Scouting Export page currently hides <code>match_metrics</code>; see the README for the small source-app change needed to expose it. For Export All ZIPs, extract the files first. Records from other events are ignored.</p>
-        <label>Scouting export files <input id="scouting-files" type="file" accept=".csv,.json,application/json,text/csv" multiple /></label>
+      <nav class="section-nav" aria-label="Workbench sections">
+        <a href="#scouting-import">Scouting import</a>
+        <a href="#baseline">EPA baseline</a>
+        <a href="#jev-evaluation">Jev shortlist</a>
+        <a href="#draft-board-section">Draft board</a>
+        <a href="#scouting-analysis">Scouting analysis</a>
+        <a href="#match-strategy">Match strategy</a>
+        <a href="#event-teams">Event teams</a>
+      </nav>
+
+      <section class="scouting-import" id="scouting-import">
+        <div class="section-heading">
+          <div><p class="section-kicker">LOCAL SCOUTING FILES</p><h2>Bionic Scouting import</h2></div>
+          <span class="section-index">01</span>
+        </div>
+        <p class="note">Import <code>match_subjective</code>, <code>pit_scouting</code>, and <code>match_metrics</code> CSV or JSON exports. The upstream Bionic Scouting Export page currently hides <code>match_metrics</code>; see the README for the small source-app change needed to expose it. Extract Export All ZIPs before importing. Records from other events are ignored.</p>
+        <label class="upload-control">Scouting export files <input id="scouting-files" type="file" accept=".csv,.json,application/json,text/csv" multiple /></label>
         <p id="scouting-status" role="status">No scouting data imported.</p>
       </section>
-      <p id="event-list-status" role="status"></p>
-      <p id="status" role="status">Choose an event or enter an event ID.</p>
 
-      <section>
-        <h2>Best partner combinations</h2>
+      <section id="baseline">
+        <div class="section-heading"><div><p class="section-kicker">STATBOTICS DATA</p><h2>EPA baseline</h2></div><span class="section-index">02</span></div>
         <p id="alliance-summary">No event loaded.</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Partner 1</th>
-              <th>Partner 2</th>
-              <th>Combined EPA</th>
-              <th>Auto</th>
-              <th>Teleop</th>
-              <th>Endgame</th>
-            </tr>
-          </thead>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Partner 1</th><th>Partner 2</th><th>Combined EPA</th><th>Auto</th><th>Teleop</th><th>Endgame</th></tr></thead>
           <tbody id="alliances"></tbody>
-        </table>
+        </table></div>
       </section>
 
-      <section>
-        <h2>Jev complementary alliance evaluation</h2>
+      <section id="jev-evaluation">
+        <div class="section-heading"><div><p class="section-kicker">COMPLEMENTARY TEAM EVALUATION</p><h2>Jev shortlist</h2></div><span class="section-index">03</span></div>
         <p id="jev-status">Jev runs after event data loads.</p>
         <p id="jev-summary">No Jev evaluation yet.</p>
-        <button id="export-report" type="button" disabled>Export analysis report (JSON)</button>
-        <button id="export-shortlist-csv" type="button" disabled>Export ranked shortlist (CSV)</button>
-        <p class="note">Exports the current Jev shortlist, alliance analysis, imported scouting evidence, calibration context, and limitations into a local JSON file. Scout notes are included, so treat the file as team-confidential.</p>
-        <div class="shortlist-controls">
-          <h3>Draft shortlist filters</h3>
-          <label>
-            Minimum Jev selection probability (%)
+        <div class="action-row">
+          <button id="export-report" type="button" disabled>Export analysis (JSON)</button>
+          <button id="export-shortlist-csv" type="button" disabled class="button-secondary">Export shortlist (CSV)</button>
+        </div>
+        <p class="note">The JSON export includes the shortlist, alliance analysis, imported scouting evidence, calibration context, and limitations. Scout notes are included, so treat the file as team-confidential.</p>
+        <div class="filter-panel">
+          <h3>Shortlist filters</h3>
+          <label>Minimum Jev selection probability (%)
             <input id="minimum-probability" type="number" min="0" max="100" step="0.1" value="0" />
           </label>
-          <label>
-            Unavailable / already-picked teams
+          <label>Unavailable / already-picked teams
             <input id="unavailable-teams" type="text" placeholder="e.g. 2471, 4909" />
           </label>
           <button id="apply-shortlist-filters" type="button">Apply filters</button>
-          <button id="reset-shortlist-filters" type="button">Reset filters</button>
+          <button id="reset-shortlist-filters" type="button" class="button-secondary">Reset</button>
           <p id="shortlist-filter-status" class="note">All evaluated pairs are shown.</p>
           <p class="note">Filters only change the displayed shortlist. They do not rerun Jev or change its recommendation. Enter team numbers separated by commas or spaces.</p>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Partner 1</th>
-              <th>Partner 2</th>
-              <th>Combined EPA</th>
-              <th>Auto</th>
-              <th>Teleop</th>
-              <th>Endgame</th>
-              <th>Jev selection probability</th>
-              <th>Draft board</th>
-            </tr>
-          </thead>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Partner 1</th><th>Partner 2</th><th>Combined EPA</th><th>Auto</th><th>Teleop</th><th>Endgame</th><th>Jev selection probability</th><th>Draft board</th></tr></thead>
           <tbody id="jev-alliances"></tbody>
-        </table>
+        </table></div>
         <p class="note">Only pairs dominated across all four headline EPA metrics (total, auto, teleop, and endgame) are removed. Detailed game-specific scoring components and RP estimates still go to Jev, but do not drive this filter. Jev's selection probabilities are not match-win probabilities or calibrated accuracy. Match scores are alliance-level and cannot establish individual robot reliability. Use this as a scouting shortlist, then validate with direct scouting.</p>
       </section>
 
-      <section>
-        <h2>Local draft board</h2>
-        <p class="note">Save candidate pairs, track their status, and attach short scouting notes. This board stays in this browser's local storage and is not included in Jev API requests or analysis-report exports.</p>
+      <section id="draft-board-section">
+        <div class="section-heading"><div><p class="section-kicker">PICK TRACKING</p><h2>Local draft board</h2></div><span class="section-index">04</span></div>
+        <p class="note">Save candidate pairs, track their status, and attach scouting notes. The board stays in this browser's local storage and is not included in Jev API requests or analysis-report exports.</p>
         <p id="draft-board-summary" role="status">No saved partner pairs yet.</p>
         <p id="draft-board-conflicts" class="note" role="status">No duplicate-team conflicts among pairs marked Picked.</p>
         <div class="draft-board-actions">
-          <button id="export-draft-board" type="button">Export board backup (JSON)</button>
+          <button id="export-draft-board" type="button">Export board backup</button>
           <label class="file-button">Import board backup <input id="import-draft-board" type="file" accept=".json,application/json" /></label>
-          <button id="clear-draft-board" type="button">Clear board</button>
+          <button id="clear-draft-board" type="button" class="button-danger">Clear board</button>
         </div>
         <p id="draft-board-transfer-status" class="note" role="status">Backups let you move the board between browsers or computers.</p>
-        <table>
+        <div class="table-wrap"><table>
           <thead><tr><th>Partner pair</th><th>Event / anchor</th><th>Jev probability</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
           <tbody id="draft-board"></tbody>
-        </table>
+        </table></div>
       </section>
 
-      <section id="alliance-analysis">
-        <h2>Alliance role compatibility</h2>
-        <p id="role-summary">Load a Jev recommendation to compare the three teams' relative scoring profiles.</p>
-        <table>
-          <thead><tr><th>Team</th><th>Auto vs event</th><th>Teleop vs event</th><th>Endgame vs event</th><th>Suggested emphasis</th></tr></thead>
-          <tbody id="role-analysis"></tbody>
-        </table>
-        <p id="role-overlap" class="note"></p>
-      </section>
-
-      <section>
-        <h2>Reliability and consistency evidence</h2>
-        <p class="note">This panel reports explicit language in imported scouting notes and the available EPA spread proxy. It is not a measured robot failure rate. Missing reports are not failures.</p>
-        <table>
-          <thead><tr><th>Team</th><th>Observed matches</th><th>Objective records</th><th>Metric matches</th><th>Pit reports</th><th>Positive signals</th><th>Issue signals</th><th>TBA DQ flags</th><th>EPA variation</th><th>Evidence assessment</th></tr></thead>
-          <tbody id="reliability-analysis"></tbody>
-        </table>
-      </section>
-
-      <section>
-        <h2>Objective match metrics</h2>
-        <p class="note">Per-team objective scouting records imported from Bionic Scouting. Averages and spread are calculated only from records containing each field; missing values are not zeros. Field names depend on the season's scouting schema.</p>
-        <table>
-          <thead><tr><th>Team</th><th>Metric</th><th>Samples</th><th>Mean</th><th>Std. dev.</th><th>Observed range</th></tr></thead>
-          <tbody id="objective-metrics-analysis"></tbody>
-        </table>
+      <section id="scouting-analysis">
+        <div class="section-heading"><div><p class="section-kicker">EVIDENCE REVIEW</p><h2>Scouting analysis</h2></div><span class="section-index">05</span></div>
+        <div id="alliance-analysis">
+          <h3>Alliance role compatibility</h3>
+          <p id="role-summary">Load a Jev recommendation to compare the three teams' relative scoring profiles.</p>
+          <div class="table-wrap"><table><thead><tr><th>Team</th><th>Auto vs event</th><th>Teleop vs event</th><th>Endgame vs event</th><th>Suggested emphasis</th></tr></thead><tbody id="role-analysis"></tbody></table></div>
+          <p id="role-overlap" class="note"></p>
+        </div>
+        <h3>Reliability and consistency evidence</h3>
+        <p class="note">This reports explicit language in imported scouting notes and the available EPA spread proxy. It is not a measured robot failure rate. Missing reports are not failures.</p>
+        <div class="table-wrap"><table><thead><tr><th>Team</th><th>Observed matches</th><th>Objective records</th><th>Metric matches</th><th>Pit reports</th><th>Positive signals</th><th>Issue signals</th><th>TBA DQ flags</th><th>EPA variation</th><th>Evidence assessment</th></tr></thead><tbody id="reliability-analysis"></tbody></table></div>
+        <h3>Objective match metrics</h3>
+        <p class="note">Averages and spread use only records containing each field. Missing values are not zeros. Field names depend on the season's scouting schema.</p>
+        <div class="table-wrap"><table><thead><tr><th>Team</th><th>Metric</th><th>Samples</th><th>Mean</th><th>Std. dev.</th><th>Observed range</th></tr></thead><tbody id="objective-metrics-analysis"></tbody></table></div>
         <div id="objective-boolean-analysis"></div>
-      </section>
-
-      <section>
-        <h2>Scout disagreement detection</h2>
+        <h3>Scout disagreement detection</h3>
         <p id="disagreement-summary">Conflicting notes will appear here when imported reports disagree.</p>
         <div id="disagreement-analysis"></div>
       </section>
 
-      <section>
-        <h2>Qualification match strategy</h2>
+      <section id="match-strategy">
+        <div class="section-heading"><div><p class="section-kicker">UPCOMING QUALIFICATIONS</p><h2>Match strategy</h2></div><span class="section-index">06</span></div>
         <p id="strategy-summary">A strategy brief will appear when an upcoming qualification match for the anchor is available.</p>
         <ul id="strategy-priorities"></ul>
         <p id="strategy-caveat" class="note"></p>
       </section>
 
-      <section>
-        <h2>Event teams</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Team</th>
-              <th>Name</th>
-              <th>Total EPA</th>
-              <th>Auto</th>
-              <th>Teleop</th>
-              <th>Endgame</th>
-              <th>Event rank</th>
-              <th>Record</th>
-            </tr>
-          </thead>
+      <section id="event-teams">
+        <div class="section-heading"><div><p class="section-kicker">EVENT ROSTER</p><h2>Event teams</h2></div><span class="section-index">07</span></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Team</th><th>Name</th><th>Total EPA</th><th>Auto</th><th>Teleop</th><th>Endgame</th><th>Event rank</th><th>Record</th></tr></thead>
           <tbody id="teams"></tbody>
-        </table>
+        </table></div>
       </section>
 
       <footer>
-        Data: <a href="https://www.statbotics.io/" target="_blank" rel="noreferrer">Statbotics</a>
-        and <a href="https://www.thebluealliance.com/" target="_blank" rel="noreferrer">The Blue Alliance</a>. FIRST data: <a href="https://frc-events.firstinspires.org/services/API" target="_blank" rel="noreferrer">FIRST FRC Events API</a>.
+        <span>BionicsDraft · Team 4909</span>
+        <span>Data: <a href="https://www.statbotics.io/" target="_blank" rel="noreferrer">Statbotics</a>, <a href="https://www.thebluealliance.com/" target="_blank" rel="noreferrer">The Blue Alliance</a>, and <a href="https://frc-events.firstinspires.org/services/API" target="_blank" rel="noreferrer">FIRST</a>.</span>
       </footer>
     </main>
   </body>
