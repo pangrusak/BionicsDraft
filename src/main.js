@@ -30,6 +30,8 @@ let scoutingProfiles = [];
 let lastEvaluation = null;
 const exportButton = document.querySelector("#export-report");
 const exportCsvButton = document.querySelector("#export-shortlist-csv");
+const draftBoardNode = document.querySelector("#draft-board");
+const DRAFT_BOARD_KEY = "bionicsdraft.draftBoard";
 
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
@@ -185,6 +187,94 @@ function renderAlliances(combinations, anchorNumber) {
   summaryNode.textContent = `Top 25 pairs for anchor team ${anchorNumber}, ranked by combined Statbotics EPA. This is a baseline, not a final alliance recommendation.`;
 }
 
+function readDraftBoard() {
+  try {
+    const value = JSON.parse(localStorage.getItem(DRAFT_BOARD_KEY) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDraftBoard(items) {
+  localStorage.setItem(DRAFT_BOARD_KEY, JSON.stringify(items));
+  renderDraftBoard();
+}
+
+function renderDraftBoard() {
+  if (!draftBoardNode) return;
+  draftBoardNode.replaceChildren();
+  const items = readDraftBoard();
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No saved partner pairs yet. Add pairs from a Jev shortlist to build your working draft board.";
+    draftBoardNode.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const row = document.createElement("tr");
+    const teamCell = document.createElement("td");
+    teamCell.textContent = item.first.team + " " + item.first.name + " + " + item.second.team + " " + item.second.name;
+    row.append(teamCell);
+    const eventCell = document.createElement("td");
+    eventCell.textContent = item.event + " · anchor " + item.anchorTeam;
+    row.append(eventCell);
+    const probabilityCell = document.createElement("td");
+    probabilityCell.textContent = Number.isFinite(item.probability) ? (item.probability * 100).toFixed(2) + "%" : "—";
+    row.append(probabilityCell);
+    const statusCell = document.createElement("td");
+    const select = document.createElement("select");
+    for (const status of ["Target", "Contacted", "Picked", "Pass"]) {
+      const option = new Option(status, status);
+      select.append(option);
+    }
+    select.value = item.status || "Target";
+    select.addEventListener("change", () => {
+      const next = readDraftBoard().map((entry) => entry.id === item.id ? { ...entry, status: select.value } : entry);
+      writeDraftBoard(next);
+    });
+    statusCell.append(select);
+    row.append(statusCell);
+    const noteCell = document.createElement("td");
+    const note = document.createElement("input");
+    note.type = "text";
+    note.maxLength = 240;
+    note.placeholder = "Scout / strategy note";
+    note.value = item.note || "";
+    note.addEventListener("change", () => {
+      const next = readDraftBoard().map((entry) => entry.id === item.id ? { ...entry, note: note.value } : entry);
+      writeDraftBoard(next);
+    });
+    noteCell.append(note);
+    row.append(noteCell);
+    const actionCell = document.createElement("td");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => writeDraftBoard(readDraftBoard().filter((entry) => entry.id !== item.id)));
+    actionCell.append(remove);
+    row.append(actionCell);
+    draftBoardNode.append(row);
+  }
+}
+
+function savePairToDraftBoard(pair, eventKey, anchorTeam) {
+  const items = readDraftBoard();
+  const id = eventKey + ":" + anchorTeam + ":" + pair.first.team + ":" + pair.second.team;
+  if (items.some((item) => item.id === id)) {
+    jevStatusNode.textContent = "That pair is already on your draft board.";
+    return;
+  }
+  items.push({
+    id, event: eventKey, anchorTeam,
+    first: { team: pair.first.team, name: pair.first.name || "" },
+    second: { team: pair.second.team, name: pair.second.name || "" },
+    probability: pair.probability, status: "Target", note: ""
+  });
+  writeDraftBoard(items);
+  jevStatusNode.textContent = "Saved pair " + pair.first.team + " + " + pair.second.team + " to the local draft board.";
+}
+
 function renderJev(payload) {
   jevAlliancesNode.replaceChildren();
   const selected = payload.selectedPair;
@@ -223,6 +313,13 @@ function renderJev(payload) {
       cell.textContent = value;
       row.append(cell);
     }
+    const saveCell = document.createElement("td");
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.textContent = "Add to draft board";
+    saveButton.addEventListener("click", () => savePairToDraftBoard(pair, lastEvaluation?.eventKey || "", lastEvaluation?.anchorTeam || 0));
+    saveCell.append(saveButton);
+    row.append(saveCell);
     if (selected && pair.first.team === selected.first.team && pair.second.team === selected.second.team) {
       row.classList.add("jev-selected");
     }
@@ -405,7 +502,6 @@ async function evaluateWithJev(eventKey, anchorNumber) {
   try {
     const response = await fetch('/api/jev', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       headers: { 'Content-Type': 'application/json', ...credentialHeaders() },
       body: JSON.stringify({ event: eventKey, anchorTeam: anchorNumber, scoutingProfiles,
         jevModel: sessionStorage.getItem('bionicsdraft.jevModel') || '' })
@@ -588,5 +684,6 @@ exportButton.addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
+renderDraftBoard();
 initializeYears();
 loadEvents(yearSelect.value);
