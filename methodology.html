@@ -42,8 +42,8 @@
 
       <section>
         <h2>3. FRC Analytics (AGame) context</h2>
-        <p>When configured, BionicsDraft retrieves AGame event insights, schedule-strength estimates, event chaos, and upset summaries. Jev receives these as supplemental event-level context alongside the existing Statbotics, TBA, FIRST, and scouting evidence.</p>
-        <p>These analytics are derived from event-level results and may overlap with the underlying TBA or Statbotics data. They are not independent robot-level measurements, and they are not used as historical snapshot inputs in Simulation because the current endpoints do not provide verified as-of-cutoff versions.</p>
+        <p>When configured, BionicsDraft retrieves AGame event metadata, teams, matches, rankings, event details, alliance selections, game-specific insights, schedule strength, chaos, upsets, predictions, and webcast status where available. After Jev selects an alliance, it also retrieves season summaries, match statistics, OPR/DPR/CCWM, event history, side-by-side comparisons, and head-to-head history for the anchor and selected partners.</p>
+        <p>These analytics are derived from event-level results and may overlap with the underlying TBA or Statbotics data. They are not independent robot-level measurements. Selected-team season context is displayed as supporting evidence, not silently treated as an individual robot capability score. AGame's current endpoints do not provide verified as-of-cutoff versions, so they are excluded from historical snapshot inputs in Simulation.</p>
       </section>
 
       <section>
