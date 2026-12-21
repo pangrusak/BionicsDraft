@@ -316,13 +316,15 @@ async function loadNexusContext(eventKey) {
   const section = document.querySelector("#nexus-context");
   const status = document.querySelector("#nexus-status");
   const liveNode = document.querySelector("#nexus-live");
+  const matchesNode = document.querySelector("#nexus-live-matches");
   const teamsNode = document.querySelector("#nexus-teams");
   const alliancesNode = document.querySelector("#nexus-alliances");
   const payloadNode = document.querySelector("#nexus-payloads");
-  if (!section || !status) return;
+  if (!section || !status || !liveNode || !matchesNode || !teamsNode || !alliancesNode || !payloadNode) return;
   section.hidden = false;
   status.textContent = "Loading Nexus live event, pit, inspection, and alliance data...";
   liveNode.replaceChildren();
+  matchesNode.replaceChildren();
   teamsNode.replaceChildren();
   alliancesNode.replaceChildren();
   payloadNode.replaceChildren();
@@ -353,7 +355,7 @@ async function loadNexusContext(eventKey) {
       timing.textContent = ["estimatedQueueTime", "estimatedOnDeckTime", "estimatedOnFieldTime", "estimatedStartTime"]
         .filter((key) => times[key]).map((key) => key.replace("estimated", "").replace("Time", "") + ": " + new Date(times[key]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})).join(" · ") || "No estimates";
       row.append(label,state,teams,timing);
-      liveNode.append(row);
+      matchesNode.append(row);
     }
     const pits = endpoints.pits?.data || {};
     const inspection = endpoints.inspection?.data || {};
