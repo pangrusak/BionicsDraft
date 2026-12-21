@@ -48,3 +48,36 @@ document.querySelector("#clear-settings").addEventListener("click", () => {
   for (const id of Object.keys(fields)) document.querySelector("#" + id).value = id === "jev-model" ? "jev-latest" : "";
   status.textContent = "Session credentials cleared.";
 });
+
+
+document.querySelector("#test-first").addEventListener("click", async () => {
+  const event = document.querySelector("#test-event-key").value.trim().toLowerCase();
+  const username = document.querySelector("#first-username").value.trim()
+    || sessionStorage.getItem("bionicsdraft.firstUsername") || "";
+  const token = document.querySelector("#first-token").value.trim()
+    || sessionStorage.getItem("bionicsdraft.firstToken") || "";
+  if (!/^[0-9]{4}[a-z0-9]+$/.test(event)) {
+    status.textContent = "Enter a valid event key, such as 2026orore.";
+    return;
+  }
+  if (!username || !token) {
+    status.textContent = "Enter both FIRST API credentials first.";
+    return;
+  }
+  status.textContent = "Testing FIRST Events API...";
+  try {
+    const response = await fetch("/api/first-status?event=" + encodeURIComponent(event), {
+      headers: {
+        "x-bionics-first-username": username,
+        "x-bionics-first-token": token
+      }
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
+    status.textContent = "FIRST connection successful. " + payload.teamCount + " teams, "
+      + payload.matchCount + " match results, " + payload.scoreCount + " score breakdowns, and "
+      + payload.rankingCount + " official rankings returned for " + event + ".";
+  } catch (error) {
+    status.textContent = "FIRST connection failed: " + error.message;
+  }
+});
