@@ -205,9 +205,34 @@ function renderDraftBoard() {
   if (!draftBoardNode) return;
   draftBoardNode.replaceChildren();
   const items = readDraftBoard();
+  const summary = document.querySelector("#draft-board-summary");
+  const counts = Object.fromEntries(["Target", "Contacted", "Picked", "Pass"].map((status) =>
+    [status, items.filter((item) => (item.status || "Target") === status).length]));
+  if (summary) {
+    summary.textContent = items.length
+      ? items.length + " saved pair(s): " + Object.entries(counts).map(([status, count]) => status + " " + count).join(" · ") + "."
+      : "No saved partner pairs yet.";
+  }
+  const picked = items.filter((item) => item.status === "Picked");
+  const teamUses = new Map();
+  for (const item of picked) {
+    for (const team of [item.first?.team, item.second?.team]) {
+      const key = [item.event, item.anchorTeam, team].join(":");
+      if (!teamUses.has(key)) teamUses.set(key, []);
+      teamUses.get(key).push(item);
+    }
+  }
+  const conflicts = [...teamUses.entries()].filter(([, entries]) => entries.length > 1);
+  const conflictNode = document.querySelector("#draft-board-conflicts");
+  if (conflictNode) {
+    conflictNode.textContent = conflicts.length
+      ? "Conflict: picked teams appear in multiple pairs: " + conflicts.map(([key]) => key.split(":").at(-1)).join(", ") + ". Review these selections."
+      : "No duplicate-team conflicts among pairs marked Picked.";
+    conflictNode.classList.toggle("warning", conflicts.length > 0);
+  }
   if (!items.length) {
     const empty = document.createElement("p");
-    empty.textContent = "No saved partner pairs yet. Add pairs from a Jev shortlist to build your working draft board.";
+    empty.textContent = "Add pairs from a Jev shortlist to build your working draft board.";
     draftBoardNode.append(empty);
     return;
   }
@@ -682,6 +707,79 @@ exportButton.addEventListener("click", () => {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+});
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.querySelector("#export-draft-board").addEventListener("click", () => {
+  const payload = {
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    source: "BionicsDraft",
+    items: readDraftBoard()
+  };
+  downloadFile("bionicsdraft-board.json", JSON.stringify(payload, null, 2), "application/json");
+});
+
+document.querySelector("#import-draft-board").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const status = document.querySelector("#draft-board-transfer-status");
+  try {
+    const parsed = JSON.parse(await file.text());
+    const incoming = Array.isArray(parsed) ? parsed : parsed.items;
+    if (!Array.isArray(incoming)) throw new Error("The file must contain an items array.");
+    const valid = incoming.filter((item) =>
+      item && typeof item === "object" && typeof item.event === "string"
+      && Number.isInteger(Number(item.anchorTeam)) && Number(item.anchorTeam) > 0
+      && Number.isInteger(Number(item.first?.team)) && Number(item.first.team) > 0
+      && Number.isInteger(Number(item.second?.team)) && Number(item.second.team) > 0
+      && Number(item.first.team) !== Number(item.second.team)
+    ).map((item) => {
+      const firstTeam = Number(item.first.team), secondTeam = Number(item.second.team);
+      const first = firstTeam < secondTeam ? item.first : item.second;
+      const second = firstTeam < secondTeam ? item.second : item.first;
+      const id = item.event + ":" + Number(item.anchorTeam) + ":" + Number(first.team) + ":" + Number(second.team);
+      return {
+        id, event: item.event, anchorTeam: Number(item.anchorTeam),
+        first: { team: Number(first.team), name: String(first.name || "").slice(0, 120) },
+        second: { team: Number(second.team), name: String(second.name || "").slice(0, 120) },
+        probability: Number.isFinite(item.probability) ? item.probability : null,
+        status: ["Target", "Contacted", "Picked", "Pass"].includes(item.status) ? item.status : "Target",
+        note: String(item.note || "").slice(0, 240)
+      };
+    });
+    if (!valid.length && incoming.length) throw new Error("No valid partner pairs were found.");
+    const merged = new Map(readDraftBoard().map((item) => [item.id, item]));
+    let added = 0;
+    for (const item of valid) {
+      if (!merged.has(item.id)) added++;
+      merged.set(item.id, { ...merged.get(item.id), ...item });
+    }
+    writeDraftBoard([...merged.values()]);
+    status.textContent = "Imported " + added + " new pair(s); " + (valid.length - added) + " existing pair(s) updated.";
+  } catch (error) {
+    status.textContent = "Import failed: " + error.message;
+  } finally {
+    event.target.value = "";
+  }
+});
+
+document.querySelector("#clear-draft-board").addEventListener("click", () => {
+  if (!readDraftBoard().length) return;
+  if (!window.confirm("Clear every saved pair from this browser? Export the board first if you need a backup.")) return;
+  writeDraftBoard([]);
+  document.querySelector("#draft-board-transfer-status").textContent = "Draft board cleared.";
 });
 
 renderDraftBoard();
