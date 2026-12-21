@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Provide a valid event key, e.g. 2026orore.' });
   }
   const key = String(req.headers['x-bionics-agame-key'] || process.env.AGAME_API_KEY || '').trim();
-  if (!key) return res.status(400).json({ error: 'Enter an AGame API key in Settings.' });
+  if (!key) return res.status(400).json({ error: 'Configure AGAME_API_KEY in Vercel or enter an AGame API key in Settings.' });
   const result = await fetchAgameEventData(event, key);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(result.available ? 200 : 502).json({
