@@ -41,19 +41,25 @@
       </section>
 
       <section>
-        <h2>3. Scouting evidence</h2>
+        <h2>3. FRC Analytics (AGame) context</h2>
+        <p>When configured, BionicsDraft retrieves AGame event insights, schedule-strength estimates, event chaos, and upset summaries. Jev receives these as supplemental event-level context alongside the existing Statbotics, TBA, FIRST, and scouting evidence.</p>
+        <p>These analytics are derived from event-level results and may overlap with the underlying TBA or Statbotics data. They are not independent robot-level measurements, and they are not used as historical snapshot inputs in Simulation because the current endpoints do not provide verified as-of-cutoff versions.</p>
+      </section>
+
+      <section>
+        <h2>4. Scouting evidence</h2>
         <p>Imported Bionic Scouting records can add pit observations, subjective match notes, and objective match metrics. Records are filtered to the selected event. Numeric summaries use only records that contain the field being measured.</p>
         <p>A missing report is unknown, not a zero and not evidence of failure. Scout disagreement is surfaced rather than silently averaged away.</p>
       </section>
 
       <section>
-        <h2>4. Reliability limitations</h2>
+        <h2>5. Reliability limitations</h2>
         <p>The reliability panel looks for explicit positive and issue language in scouting notes and displays available consistency proxies. It does not calculate a verified robot failure rate. EPA variation is not a direct measure of mechanical reliability.</p>
         <p>Team-level match scores are alliance-level results. They cannot establish which individual robot caused a score, missed a cycle, or experienced a failure. Use direct match observations and pit scouting to validate concerns.</p>
       </section>
 
       <section>
-        <h2>5. Draft board and privacy</h2>
+        <h2>6. Draft board and privacy</h2>
         <p>The draft board is stored in this browser's local storage. It is not sent to Jev and is not included in the analysis report export. Use the board backup controls to move it between browsers or computers.</p>
         <p>Analysis report exports may include scout notes and should be treated as team-confidential. API credentials are managed separately in session storage on the Settings page.</p>
       </section>
