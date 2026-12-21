@@ -52,6 +52,14 @@ function installFetchMock() {
     if (String(url).endsWith('/matches/simple')) {
       return new Response(JSON.stringify(tbaMatches), { status: 200 });
     }
+    if (String(url).includes('/rankings/')) {
+      return new Response(JSON.stringify({ Rankings: [
+        { teamNumber: 2471, rank: 2, record: { wins: 8, losses: 4, ties: 0 }, rankingPoints: 38 },
+        { teamNumber: 1114, rank: 1, record: { wins: 10, losses: 2, ties: 0 }, rankingPoints: 45 },
+        { teamNumber: 2974, rank: 3, record: { wins: 8, losses: 4, ties: 0 }, rankingPoints: 36 },
+        { teamNumber: 4909, rank: 4, record: { wins: 6, losses: 6, ties: 0 }, rankingPoints: 30 }
+      ] }), { status: 200 });
+    }
     if (String(url) === 'https://api.typesafe.ai/v1/systemone') {
       const body = JSON.parse(options.body);
       const keys = Object.keys(body.questions.best_pair.criteria).filter((key) => key !== 'insufficient_evidence');
@@ -149,6 +157,8 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
     assert.ok(request.state.dataMethodology.dominanceDimensions.includes('auto_points'));
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).epaBreakdown.auto_fuel, 20);
     assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).matchStats.dqCount, 1);
+    assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).firstEvent.rank, 2);
+    assert.equal(request.state.teamProfiles.find((team) => team.team === 2471).firstEvent.wins, 8);
     const scoutEvidence = request.state.scoutingEvidence.find((profile) => profile.team === 1114);
     assert.equal(scoutEvidence.objectiveMetrics.matchCount, 2);
     assert.equal(scoutEvidence.objectiveMetrics.numeric.autoHigh.mean, 3);
