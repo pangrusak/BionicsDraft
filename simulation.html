@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#173c30" />
+    <title>BionicsDraft | Simulation</title>
+    <link rel="icon" type="image/png" href="/bionicslogo.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/src/simulation.js"></script>
+  </head>
+  <body>
+    <main class="content-page simulation-page">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="BionicsDraft home">
+          <img class="site-logo" src="/bionicslogo.png" alt="" />
+          <span><strong>BionicsDraft</strong><small>Alliance workbench</small></span>
+        </a>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="/">Workbench</a>
+          <a class="active" href="/simulation.html" aria-current="page">Simulation</a>
+          <a href="/methodology.html">Methodology</a>
+          <a href="/settings.html">Settings</a>
+        </nav>
+      </header>
+
+      <header class="document-heading">
+        <h1>Replay an event.</h1>
+        <p>Freeze the data at a qualification match, rank potential partners using only results available up to that point, then inspect what happened afterward.</p>
+      </header>
+
+      <section class="simulation-controls">
+        <div class="section-heading"><div><h2>Replay setup</h2></div></div>
+        <form id="simulation-form">
+          <label>Event key
+            <input id="simulation-event" value="2026orore" placeholder="e.g. 2026mawne" pattern="[0-9]{4}[a-z0-9]+" required />
+          </label>
+          <label>Anchor team
+            <input id="simulation-anchor" type="number" min="1" value="4909" required />
+          </label>
+          <label>Use results through qualification match
+            <input id="simulation-cutoff" type="number" min="1" value="30" required />
+          </label>
+          <button type="submit">Run replay</button>
+        </form>
+        <p class="note">The cutoff is inclusive. Only completed qualification matches at or before it are used to rank teams. Later qualification matches are held back for the validation section.</p>
+        <p id="simulation-status" role="status">Enter an event key and run the replay.</p>
+      </section>
+
+      <section id="simulation-results" hidden>
+        <div class="section-heading"><div><h2>Snapshot at the cutoff</h2></div></div>
+        <p id="snapshot-summary"></p>
+        <div class="simulation-metrics" id="snapshot-metrics"></div>
+        <h3>Partner candidates at that point</h3>
+        <p class="note">Candidates are ranked by average alliance score differential per appearance before the cutoff. This is an alliance-level proxy, not an individual robot rating.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Rank</th><th>Team</th><th>Matches</th><th>W-L-T</th><th>Win rate</th><th>Avg. alliance score diff.</th></tr></thead>
+          <tbody id="snapshot-table"></tbody>
+        </table></div>
+
+        <div class="section-heading"><div><h2>Held-out results</h2></div></div>
+        <p id="validation-summary"></p>
+        <div class="simulation-metrics" id="validation-metrics"></div>
+        <h3>How the candidates performed afterward</h3>
+        <p class="note">These are the teams' later qualification-match alliance results, wherever they appeared. They are not results from a simulated three-team alliance, and the same alliance score is attributed to every team on that alliance.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Team</th><th>Later matches</th><th>W-L-T</th><th>Win rate</th><th>Avg. alliance score diff.</th></tr></thead>
+          <tbody id="validation-table"></tbody>
+        </table></div>
+        <div class="simulation-actions">
+          <button id="export-simulation" type="button" class="button-secondary">Export replay (CSV)</button>
+        </div>
+      </section>
+
+      <section class="simulation-method">
+        <div class="section-heading"><div><h2>What this replay can tell you</h2></div></div>
+        <p>It can show whether a simple ranking based on early event results tends to surface teams that later appear on stronger alliances. It cannot isolate a team's contribution, account for schedule strength, or prove that the two highest-ranked teams would have made a strong alliance together.</p>
+        <p>Qualification results are shared by all three robots on an alliance. Treat the numbers as historical context for scouting, not as robot-level performance or a causal estimate. A better next step is to compare this replay with actual scouting observations and the event's alliance selections.</p>
+      </section>
+
+      <footer>
+        <span>BionicsDraft · Team 4909</span>
+        <span>Data: <a href="https://www.thebluealliance.com/" target="_blank" rel="noreferrer">The Blue Alliance</a>.</span>
+      </footer>
+    </main>
+  </body>
+</html>
