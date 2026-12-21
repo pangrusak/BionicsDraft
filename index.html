@@ -26,7 +26,6 @@
 
       <section class="page-intro" id="event-setup">
         <div>
-          <p class="section-kicker">FRC · ALLIANCE SELECTION</p>
           <h1>Build a stronger alliance.</h1>
           <p class="intro-copy">Load an event, review the numbers, bring in scouting evidence, and keep a shortlist of partners worth a closer look.</p>
         </div>
@@ -69,8 +68,8 @@
 
       <section class="scouting-import" id="scouting-import">
         <div class="section-heading">
-          <div><p class="section-kicker">LOCAL SCOUTING FILES</p><h2>Bionic Scouting import</h2></div>
-          <span class="section-index">01</span>
+          <div><h2>Bionic Scouting import</h2></div>
+          
         </div>
         <p class="note">Import <code>match_subjective</code>, <code>pit_scouting</code>, and <code>match_metrics</code> CSV or JSON exports. The upstream Bionic Scouting Export page currently hides <code>match_metrics</code>; see the README for the small source-app change needed to expose it. Extract Export All ZIPs before importing. Records from other events are ignored.</p>
         <label class="upload-control">Scouting export files <input id="scouting-files" type="file" accept=".csv,.json,application/json,text/csv" multiple /></label>
@@ -78,7 +77,7 @@
       </section>
 
       <section id="baseline">
-        <div class="section-heading"><div><p class="section-kicker">STATBOTICS DATA</p><h2>EPA baseline</h2></div><span class="section-index">02</span></div>
+        <div class="section-heading"><div><h2>EPA baseline</h2></div></div>
         <p id="alliance-summary">No event loaded.</p>
         <div class="table-wrap"><table>
           <thead><tr><th>Partner 1</th><th>Partner 2</th><th>Combined EPA</th><th>Auto</th><th>Teleop</th><th>Endgame</th></tr></thead>
@@ -87,7 +86,7 @@
       </section>
 
       <section id="jev-evaluation">
-        <div class="section-heading"><div><p class="section-kicker">COMPLEMENTARY TEAM EVALUATION</p><h2>Jev shortlist</h2></div><span class="section-index">03</span></div>
+        <div class="section-heading"><div><h2>Jev shortlist</h2></div></div>
         <p id="jev-status">Jev runs after event data loads.</p>
         <p id="jev-summary">No Jev evaluation yet.</p>
         <div class="action-row">
@@ -116,7 +115,7 @@
       </section>
 
       <section id="draft-board-section">
-        <div class="section-heading"><div><p class="section-kicker">PICK TRACKING</p><h2>Local draft board</h2></div><span class="section-index">04</span></div>
+        <div class="section-heading"><div><h2>Local draft board</h2></div></div>
         <p class="note">Save candidate pairs, track their status, and attach scouting notes. The board stays in this browser's local storage and is not included in Jev API requests or analysis-report exports.</p>
         <p id="draft-board-summary" role="status">No saved partner pairs yet.</p>
         <p id="draft-board-conflicts" class="note" role="status">No duplicate-team conflicts among pairs marked Picked.</p>
@@ -133,7 +132,7 @@
       </section>
 
       <section id="scouting-analysis">
-        <div class="section-heading"><div><p class="section-kicker">EVIDENCE REVIEW</p><h2>Scouting analysis</h2></div><span class="section-index">05</span></div>
+        <div class="section-heading"><div><h2>Scouting analysis</h2></div></div>
         <div id="alliance-analysis">
           <h3>Alliance role compatibility</h3>
           <p id="role-summary">Load a Jev recommendation to compare the three teams' relative scoring profiles.</p>
@@ -153,14 +152,14 @@
       </section>
 
       <section id="match-strategy">
-        <div class="section-heading"><div><p class="section-kicker">UPCOMING QUALIFICATIONS</p><h2>Match strategy</h2></div><span class="section-index">06</span></div>
+        <div class="section-heading"><div><h2>Match strategy</h2></div></div>
         <p id="strategy-summary">A strategy brief will appear when an upcoming qualification match for the anchor is available.</p>
         <ul id="strategy-priorities"></ul>
         <p id="strategy-caveat" class="note"></p>
       </section>
 
       <section id="event-teams">
-        <div class="section-heading"><div><p class="section-kicker">EVENT ROSTER</p><h2>Event teams</h2></div><span class="section-index">07</span></div>
+        <div class="section-heading"><div><h2>Event teams</h2></div></div>
         <div class="table-wrap"><table>
           <thead><tr><th>Team</th><th>Name</th><th>Total EPA</th><th>Auto</th><th>Teleop</th><th>Endgame</th><th>Event rank</th><th>Record</th></tr></thead>
           <tbody id="teams"></tbody>
