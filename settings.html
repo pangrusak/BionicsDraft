@@ -3,19 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BionicsDraft API Settings</title>
+    <meta name="theme-color" content="#173c30" />
+    <title>BionicsDraft | Settings</title>
     <link rel="icon" type="image/png" href="/bionicslogo.png" />
-    <link rel="apple-touch-icon" href="/bionicslogo.png" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/src/settings.js"></script>
   </head>
   <body>
     <main class="settings-card">
       <header class="site-header">
-        <img class="site-logo" src="/bionicslogo.png" alt="Bionics logo" />
-        <div><h1>API settings</h1></div>
+        <a class="brand" href="/" aria-label="BionicsDraft home">
+          <img class="site-logo" src="/bionicslogo.png" alt="" />
+          <span><strong>BionicsDraft</strong><small>API configuration</small></span>
+        </a>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="/">Workbench</a>
+          <a href="/methodology.html">Methodology</a>
+          <a class="active" href="/settings.html" aria-current="page">Settings</a>
+        </nav>
       </header>
-      <p>Connect your own API accounts. Credentials are stored in this browser tab's session storage and sent only to this BionicsDraft server over HTTPS when a request needs them.</p>
+      <div class="document-heading">
+        <p class="section-kicker">CONNECTIONS</p>
+        <h1>API settings</h1>
+        <p>Connect the data providers used by the workbench.</p>
+      </div>
+      <p>Credentials are stored in this browser tab's session storage and sent only to this BionicsDraft server over HTTPS when a request needs them.</p>
       <p class="note">Keys are not saved to the repository or Vercel. Closing the browser tab clears these session values. Anyone with access to this browser session can still use them. Do not use a shared or public computer.</p>
       <form id="settings-form">
         <label>The Blue Alliance API key (required for event data)
@@ -35,12 +47,12 @@
         </label>
         <div class="settings-actions">
           <button type="submit">Save for this session</button>
-          <button id="test-tba" type="button">Test TBA connection</button>
-          <button id="clear-settings" type="button">Clear saved credentials</button>
+          <button id="test-tba" type="button" class="button-secondary">Test TBA connection</button>
+          <button id="clear-settings" type="button" class="button-danger">Clear saved credentials</button>
         </div>
       </form>
       <p id="settings-status" class="settings-status" role="status"></p>
-      <p><a href="/">← Back to BionicsDraft</a></p>
+      <p><a href="/">Return to workbench</a></p>
     </main>
   </body>
 </html>
