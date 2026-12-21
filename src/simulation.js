@@ -10,6 +10,7 @@ const snapshotTable = document.querySelector("#snapshot-table");
 const validationSummary = document.querySelector("#validation-summary");
 const validationMetrics = document.querySelector("#validation-metrics");
 const validationTable = document.querySelector("#validation-table");
+const rankingTable = document.querySelector("#ranking-validation-table");
 const exportButton = document.querySelector("#export-simulation");
 
 let latestReplay = null;
@@ -25,10 +26,16 @@ function qualificationNumber(match) {
   return Number.isInteger(value) && value > 0 ? value : null;
 }
 
-function completed(match) {
-  return Number(match.alliances?.red?.score) >= 0
-    && Number(match.alliances?.blue?.score) >= 0
-    && (match.alliances.red.score != null && match.alliances.blue.score != null);
+function isCompleted(match) {
+  const red = match.alliances?.red?.score;
+  const blue = match.alliances?.blue?.score;
+  return red !== null && blue !== null && Number.isFinite(Number(red))
+    && Number.isFinite(Number(blue)) && Number(red) >= 0 && Number(blue) >= 0;
+}
+
+function actualTimestamp(match) {
+  const value = Number(match.actual_time);
+  return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 function makeStats() {
@@ -47,7 +54,6 @@ function addAppearance(stats, score, opponent) {
 function summarize(matches, teamKeys) {
   const stats = new Map(teamKeys.map((team) => [team, makeStats()]));
   for (const match of matches) {
-    if (!completed(match)) continue;
     const red = match.alliances.red;
     const blue = match.alliances.blue;
     const redScore = Number(red.score);
@@ -65,13 +71,68 @@ function summarize(matches, teamKeys) {
 }
 
 function metrics(stats) {
-  const rows = [...stats.entries()].map(([team, item]) => ({
-    team,
-    ...item,
+  return [...stats.entries()].map(([team, item]) => ({
+    team, ...item,
     winRate: item.matches ? item.wins / item.matches : null,
     averageDiff: item.matches ? (item.pointsFor - item.pointsAgainst) / item.matches : null
   }));
-  return rows;
+}
+
+// Fit a regularized additive team-rating model to alliance score margins.
+// Each match contributes +1 for each red team and -1 for each blue team.
+function scheduleAdjustedRatings(matches, teamKeys) {
+  const teams = [...teamKeys].sort((a, b) => a - b);
+  const indexes = new Map(teams.map((team, index) => [team, index]));
+  const size = teams.length;
+  const matrix = Array.from({ length: size }, () => Array(size).fill(0));
+  const vector = Array(size).fill(0);
+  const ridge = 8;
+
+  for (const match of matches) {
+    const features = Array(size).fill(0);
+    for (const key of match.alliances.red.team_keys || []) {
+      const index = indexes.get(Number(String(key).replace(/^frc/, "")));
+      if (index !== undefined) features[index] += 1;
+    }
+    for (const key of match.alliances.blue.team_keys || []) {
+      const index = indexes.get(Number(String(key).replace(/^frc/, "")));
+      if (index !== undefined) features[index] -= 1;
+    }
+    const margin = Number(match.alliances.red.score) - Number(match.alliances.blue.score);
+    for (let row = 0; row < size; row++) {
+      if (!features[row]) continue;
+      vector[row] += features[row] * margin;
+      for (let column = 0; column < size; column++) {
+        if (features[column]) matrix[row][column] += features[row] * features[column];
+      }
+    }
+  }
+
+  for (let index = 0; index < size; index++) matrix[index][index] += ridge;
+
+  // Gaussian elimination with partial pivoting.
+  for (let pivot = 0; pivot < size; pivot++) {
+    let best = pivot;
+    for (let row = pivot + 1; row < size; row++) {
+      if (Math.abs(matrix[row][pivot]) > Math.abs(matrix[best][pivot])) best = row;
+    }
+    if (Math.abs(matrix[best][pivot]) < 1e-10) continue;
+    [matrix[pivot], matrix[best]] = [matrix[best], matrix[pivot]];
+    [vector[pivot], vector[best]] = [vector[best], vector[pivot]];
+    const divisor = matrix[pivot][pivot];
+    for (let column = pivot; column < size; column++) matrix[pivot][column] /= divisor;
+    vector[pivot] /= divisor;
+    for (let row = 0; row < size; row++) {
+      if (row === pivot) continue;
+      const factor = matrix[row][pivot];
+      if (!factor) continue;
+      for (let column = pivot; column < size; column++) {
+        matrix[row][column] -= factor * matrix[pivot][column];
+      }
+      vector[row] -= factor * vector[pivot];
+    }
+  }
+  return new Map(teams.map((team, index) => [team, vector[index]]));
 }
 
 function renderMetricStrip(node, items) {
@@ -89,7 +150,7 @@ function renderMetricStrip(node, items) {
 }
 
 function formatDiff(value) {
-  if (value == null) return "—";
+  if (value == null || !Number.isFinite(value)) return "—";
   return (value > 0 ? "+" : "") + value.toFixed(1);
 }
 
@@ -105,60 +166,106 @@ function appendCells(row, values) {
   }
 }
 
-function renderSnapshot(rows, anchor, cutoff, completedCount) {
-  const ranked = rows
+function formatTime(timestamp) {
+  return new Date(timestamp * 1000).toLocaleString(undefined, {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+  });
+}
+
+function rankTeams(snapshotStats, ratings, anchor) {
+  return snapshotStats
     .filter((item) => item.team !== anchor && item.matches > 0)
-    .sort((a, b) => (b.averageDiff ?? -Infinity) - (a.averageDiff ?? -Infinity)
-      || (b.winRate ?? -Infinity) - (a.winRate ?? -Infinity)
+    .map((item) => ({ ...item, adjustedRating: ratings.get(item.team) ?? 0 }))
+    .sort((a, b) => b.adjustedRating - a.adjustedRating
+      || (b.averageDiff ?? -Infinity) - (a.averageDiff ?? -Infinity)
       || b.matches - a.matches);
+}
+
+function renderSnapshot(ranked, snapshotStats, anchor, cutoff, cutoffTimestamp, snapshotCount) {
   const chosen = ranked.slice(0, 2);
-  snapshotSummary.textContent = "Using " + completedCount + " completed qualification matches through match " + cutoff
-    + ". Team " + anchor + " is the anchor; " + ranked.length + " other teams have at least one recorded appearance.";
-  const anchorRow = rows.find((item) => item.team === anchor);
+  const anchorStats = snapshotStats.find((item) => item.team === anchor);
+  snapshotSummary.textContent = "Snapshot taken at " + formatTime(cutoffTimestamp)
+    + ", when qualification match " + cutoff + " was completed. " + snapshotCount
+    + " completed qualification matches had timestamps at or before that point. Match numbers may run out of order.";
   renderMetricStrip(snapshotMetrics, [
-    { label: "Anchor record", value: anchorRow ? formatRecord(anchorRow) : "No data" },
-    { label: "Teams ranked", value: String(ranked.length) },
-    { label: "Top two candidates", value: chosen.map((item) => item.team).join(" + ") || "Not enough data" }
+    { label: "Anchor record", value: anchorStats ? formatRecord(anchorStats) : "No data" },
+    { label: "Other teams ranked", value: String(ranked.length) },
+    { label: "Top two baseline", value: chosen.map((item) => item.team).join(" + ") || "Not enough data" }
   ]);
   snapshotTable.replaceChildren();
-  ranked.slice(0, 20).forEach((item, index) => {
+  ranked.slice(0, 25).forEach((item, index) => {
     const row = document.createElement("tr");
     appendCells(row, [index + 1, item.team, item.matches, formatRecord(item),
       item.winRate == null ? "—" : (item.winRate * 100).toFixed(1) + "%",
-      formatDiff(item.averageDiff)]);
+      formatDiff(item.adjustedRating), formatDiff(item.averageDiff)]);
     if (index < 2) row.className = "simulation-candidate";
     snapshotTable.append(row);
   });
   return chosen.map((item) => item.team);
 }
 
-function renderValidation(rows, chosen, cutoff, futureCount) {
-  const selected = rows.filter((item) => chosen.includes(item.team));
-  const selectedAppearances = selected.reduce((sum, item) => sum + item.matches, 0);
-  const selectedWins = selected.reduce((sum, item) => sum + item.wins, 0);
-  const selectedLosses = selected.reduce((sum, item) => sum + item.losses, 0);
-  const selectedTies = selected.reduce((sum, item) => sum + item.ties, 0);
-  const selectedDiff = selected.reduce((sum, item) => sum + item.pointsFor - item.pointsAgainst, 0);
-  const selectedWinRate = selectedAppearances ? selectedWins / selectedAppearances : null;
-  const selectedAverageDiff = selectedAppearances ? selectedDiff / selectedAppearances : null;
+function aggregateGroup(rows) {
+  const appearances = rows.reduce((sum, item) => sum + item.matches, 0);
+  const wins = rows.reduce((sum, item) => sum + item.wins, 0);
+  const losses = rows.reduce((sum, item) => sum + item.losses, 0);
+  const ties = rows.reduce((sum, item) => sum + item.ties, 0);
+  const pointsFor = rows.reduce((sum, item) => sum + item.pointsFor, 0);
+  const pointsAgainst = rows.reduce((sum, item) => sum + item.pointsAgainst, 0);
+  return {
+    teams: rows.length, appearances, wins, losses, ties,
+    winRate: appearances ? wins / appearances : null,
+    averageDiff: appearances ? (pointsFor - pointsAgainst) / appearances : null
+  };
+}
+
+function renderValidation(ranked, heldOutStats, cutoffTimestamp, futureCount) {
+  const heldOutByTeam = new Map(heldOutStats.map((item) => [item.team, item]));
+  const evaluated = ranked.map((item) => ({
+    ...item,
+    later: heldOutByTeam.get(item.team) || {
+      matches: 0, wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0
+    }
+  }));
+  const groups = [
+    ["Top 2", aggregateGroup(evaluated.slice(0, 2).map((item) => item.later))],
+    ["Top 5", aggregateGroup(evaluated.slice(0, 5).map((item) => item.later))],
+    ["Top 10", aggregateGroup(evaluated.slice(0, 10).map((item) => item.later))],
+    ["Remaining field", aggregateGroup(evaluated.slice(10).map((item) => item.later))]
+  ];
+  const laterAppearances = heldOutStats.reduce((sum, item) => sum + item.matches, 0);
   validationSummary.textContent = futureCount
-    ? "Held out " + futureCount + " completed qualification matches after match " + cutoff
-      + ". The candidate teams made " + selectedAppearances + " later match appearances combined."
-    : "No completed qualification matches were available after the selected cutoff. Lower the cutoff to create a held-out set.";
+    ? "Held out " + futureCount + " completed qualification matches after " + formatTime(cutoffTimestamp)
+      + ". All " + ranked.length + " ranked teams are evaluated below; teams without a later appearance remain visible."
+    : "No completed qualification matches have timestamps after this snapshot. Choose an earlier match cutoff.";
+  const top2 = groups[0][1];
+  const rest = groups[3][1];
   renderMetricStrip(validationMetrics, [
-    { label: "Candidate later record", value: selectedAppearances ? selectedWins + "-" + selectedLosses + "-" + selectedTies : "No later data" },
-    { label: "Candidate win rate", value: selectedWinRate == null ? "—" : (selectedWinRate * 100).toFixed(1) + "%" },
-    { label: "Avg. alliance score diff.", value: formatDiff(selectedAverageDiff) }
+    { label: "Held-out matches", value: String(futureCount) },
+    { label: "Later team appearances", value: String(laterAppearances) },
+    { label: "Top 2 vs remaining field", value: top2.winRate == null || rest.winRate == null
+      ? "Not enough data" : (top2.winRate * 100).toFixed(1) + "% / " + (rest.winRate * 100).toFixed(1) + "%" }
   ]);
-  validationTable.replaceChildren();
-  selected.sort((a, b) => a.team - b.team).forEach((item) => {
+  rankingTable.replaceChildren();
+  for (const [name, group] of groups) {
     const row = document.createElement("tr");
-    appendCells(row, [item.team, item.matches, formatRecord(item),
-      item.winRate == null ? "—" : (item.winRate * 100).toFixed(1) + "%",
-      formatDiff(item.averageDiff)]);
+    appendCells(row, [name, group.teams, group.appearances,
+      group.appearances ? formatRecord(group) : "—",
+      group.winRate == null ? "—" : (group.winRate * 100).toFixed(1) + "%",
+      formatDiff(group.averageDiff)]);
+    rankingTable.append(row);
+  }
+  validationTable.replaceChildren();
+  evaluated.forEach((item, index) => {
+    const later = item.later;
+    const row = document.createElement("tr");
+    appendCells(row, [index + 1, item.team, later.matches || "—",
+      later.matches ? formatRecord(later) : "—",
+      later.matches ? (later.wins / later.matches * 100).toFixed(1) + "%" : "—",
+      later.matches ? formatDiff((later.pointsFor - later.pointsAgainst) / later.matches) : "—"]);
+    if (index < 2) row.className = "simulation-candidate";
     validationTable.append(row);
   });
-  return { selectedAppearances, selectedWins, selectedLosses, selectedTies, selectedAverageDiff };
+  return { groups, evaluated };
 }
 
 form.addEventListener("submit", async (event) => {
@@ -168,12 +275,12 @@ form.addEventListener("submit", async (event) => {
   const cutoff = Number(cutoffInput.value);
   if (!/^[0-9]{4}[a-z0-9]+$/.test(eventKey) || !Number.isInteger(anchor) || anchor < 1
       || !Number.isInteger(cutoff) || cutoff < 1) {
-    statusNode.textContent = "Enter a valid event key, anchor team, and qualification match cutoff.";
+    statusNode.textContent = "Enter a valid event key, anchor team, and completed qualification match number.";
     return;
   }
   resultsNode.hidden = true;
   exportButton.disabled = true;
-  statusNode.textContent = "Loading event matches from The Blue Alliance...";
+  statusNode.textContent = "Loading event matches...";
   try {
     const response = await fetch("/api/event?event=" + encodeURIComponent(eventKey), {
       headers: credentialHeaders()
@@ -184,20 +291,37 @@ form.addEventListener("submit", async (event) => {
       .map((item) => Number(String(item.key || "").replace(/^frc/, "")))
       .filter((team) => Number.isInteger(team) && team > 0);
     if (!teams.includes(anchor)) throw new Error("Anchor team " + anchor + " was not found in " + eventKey + ".");
-    const matches = (payload.tba?.matches || [])
-      .map((match) => ({ match, number: qualificationNumber(match) }))
-      .filter((item) => item.number != null && completed(item.match));
-    const before = matches.filter((item) => item.number <= cutoff);
-    const after = matches.filter((item) => item.number > cutoff);
-    if (!before.length) throw new Error("No completed qualification matches were found at or before match " + cutoff + ".");
-    const beforeStats = metrics(summarize(before.map((item) => item.match), teams));
-    const afterStats = metrics(summarize(after.map((item) => item.match), teams));
-    const chosen = renderSnapshot(beforeStats, anchor, cutoff, before.length);
-    const validation = renderValidation(afterStats, chosen, cutoff, after.length);
-    latestReplay = { eventKey, anchor, cutoff, beforeStats, afterStats, chosen, validation, beforeCount: before.length, afterCount: after.length };
+
+    const allMatches = (payload.tba?.matches || [])
+      .map((match) => ({ match, number: qualificationNumber(match), timestamp: actualTimestamp(match) }))
+      .filter((item) => item.number != null && isCompleted(item.match));
+    const reference = allMatches.find((item) => item.number === cutoff);
+    if (!reference) throw new Error("Qualification match " + cutoff + " is not completed or was not found.");
+    if (reference.timestamp == null) {
+      throw new Error("The selected match has no actual completion timestamp. A chronological replay cannot be built from this event data.");
+    }
+    const timestamped = allMatches.filter((item) => item.timestamp != null);
+    const missingTimestamps = allMatches.length - timestamped.length;
+    const before = timestamped.filter((item) => item.timestamp <= reference.timestamp);
+    const after = timestamped.filter((item) => item.timestamp > reference.timestamp);
+    if (!before.length) throw new Error("No timestamped completed qualification matches were found at this cutoff.");
+    const beforeMatches = before.map((item) => item.match);
+    const afterMatches = after.map((item) => item.match);
+    const snapshotStats = metrics(summarize(beforeMatches, teams));
+    const heldOutStats = metrics(summarize(afterMatches, teams));
+    const ratings = scheduleAdjustedRatings(beforeMatches, teams);
+    const ranked = rankTeams(snapshotStats, ratings, anchor);
+    const validation = renderValidation(ranked, heldOutStats, reference.timestamp, after.length);
+    latestReplay = {
+      eventKey, anchor, cutoff, cutoffTimestamp: reference.timestamp,
+      snapshotStats, heldOutStats, ranked, validation,
+      beforeCount: before.length, afterCount: after.length, missingTimestamps
+    };
+    renderSnapshot(ranked, snapshotStats, anchor, cutoff, reference.timestamp, before.length);
     resultsNode.hidden = false;
     exportButton.disabled = false;
-    statusNode.textContent = "Replay complete. Ranking used only matches through " + cutoff + "; later matches were kept separate.";
+    statusNode.textContent = "Replay complete. Ranking used matches completed by " + formatTime(reference.timestamp)
+      + (missingTimestamps ? ". " + missingTimestamps + " completed matches without timestamps were excluded." : ".");
   } catch (error) {
     statusNode.textContent = "Replay failed: " + error.message;
   }
@@ -206,13 +330,18 @@ form.addEventListener("submit", async (event) => {
 exportButton.addEventListener("click", () => {
   if (!latestReplay) return;
   const rows = [
-    ["section", "team", "matches", "wins", "losses", "ties", "win_rate", "average_alliance_score_diff"]
+    ["section", "rank", "team", "matches", "wins", "losses", "ties", "win_rate", "average_alliance_score_diff", "schedule_adjusted_rating"]
   ];
-  for (const [section, items] of [["snapshot", latestReplay.beforeStats], ["held_out", latestReplay.afterStats]]) {
-    for (const item of items) {
-      rows.push([section, item.team, item.matches, item.wins, item.losses, item.ties,
-        item.winRate ?? "", item.averageDiff ?? ""]);
-    }
+  for (const item of latestReplay.ranked) {
+    rows.push(["snapshot", latestReplay.ranked.indexOf(item) + 1, item.team, item.matches,
+      item.wins, item.losses, item.ties, item.winRate ?? "", item.averageDiff ?? "", item.adjustedRating]);
+  }
+  const later = new Map(latestReplay.heldOutStats.map((item) => [item.team, item]));
+  for (const item of latestReplay.ranked) {
+    const result = later.get(item.team);
+    rows.push(["held_out", latestReplay.ranked.indexOf(item) + 1, item.team,
+      result?.matches ?? 0, result?.wins ?? 0, result?.losses ?? 0, result?.ties ?? 0,
+      result?.winRate ?? "", result?.averageDiff ?? "", item.adjustedRating]);
   }
   const csv = rows.map((row) => row.map((value) => {
     const text = String(value);
