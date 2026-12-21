@@ -352,14 +352,30 @@ function spearmanCorrelation(ranked, heldOutStats) {
   const future = new Map(heldOutStats.filter((item) => item.matches > 0).map((item) => [item.team, item]));
   const rows = ranked.filter((item) => future.has(item.team));
   if (rows.length < 3) return null;
-  const byOutcome = rows.slice().sort((a, b) => future.get(b.team).averageDiff - future.get(a.team).averageDiff);
-  const outcomeRanks = new Map(byOutcome.map((item, index) => [item.team, index + 1]));
+  const averageRanks = (items, valueFor, descending = false) => {
+    const sorted = items.slice().sort((a, b) => {
+      const difference = valueFor(a) - valueFor(b);
+      return descending ? -difference : difference;
+    });
+    const ranks = new Map();
+    for (let start = 0; start < sorted.length;) {
+      let end = start + 1;
+      while (end < sorted.length && valueFor(sorted[end]) === valueFor(sorted[start])) end++;
+      const average = ((start + 1) + end) / 2;
+      for (let index = start; index < end; index++) ranks.set(sorted[index].team, average);
+      start = end;
+    }
+    return ranks;
+  };
+  const predictedRanks = averageRanks(rows, (item) => item.adjustedRating ?? item.averageDiff, true);
+  const outcomeRanks = averageRanks(rows, (item) => future.get(item.team).averageDiff, true);
   const n = rows.length;
-  const squared = rows.reduce((sum, item, index) => {
-    const difference = (index + 1) - outcomeRanks.get(item.team);
-    return sum + difference * difference;
-  }, 0);
-  return 1 - (6 * squared) / (n * (n * n - 1));
+  const mean = (n + 1) / 2;
+  const numerator = rows.reduce((sum, item) =>
+    sum + (predictedRanks.get(item.team) - mean) * (outcomeRanks.get(item.team) - mean), 0);
+  const predictedVariance = rows.reduce((sum, item) => sum + (predictedRanks.get(item.team) - mean) ** 2, 0);
+  const outcomeVariance = rows.reduce((sum, item) => sum + (outcomeRanks.get(item.team) - mean) ** 2, 0);
+  return predictedVariance && outcomeVariance ? numerator / Math.sqrt(predictedVariance * outcomeVariance) : null;
 }
 
 function summarizeTopFive(ranked, heldOutStats) {
