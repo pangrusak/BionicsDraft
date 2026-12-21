@@ -45,6 +45,19 @@
         </form>
         <p class="note">The selected match is the time boundary, not a numeric match-number boundary. The replay uses one timestamp field consistently for the event: result publication time when available for every completed match, otherwise actual match start time, otherwise scheduled match time. It never mixes timestamp types. Match numbers may run out of order.</p>
         <p id="simulation-status" role="status">Enter an event key and run the replay.</p>
+        <div class="section-heading"><div><h3>Ranking-method backtest</h3></div></div>
+        <label>Also test cutoff matches (comma-separated)
+          <input id="simulation-sweep-cutoffs" value="10,20,30,40" placeholder="10,20,30,40" />
+        </label>
+        <button id="run-sweep" type="button" class="button-secondary">Compare ranking methods</button>
+        <p class="note">This tests multiple snapshots from the same event. It compares schedule-adjusted ratings against raw average alliance score margin using only matches after each cutoff. It does not use end-of-event EPA as a historical input.</p>
+        <div id="sweep-results" hidden>
+          <h3>Backtest comparison</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Cutoff</th><th>Method</th><th>Top 5 later win rate</th><th>Top 5 later avg. margin</th><th>Spearman rank correlation</th><th>Teams evaluated</th></tr></thead>
+            <tbody id="sweep-table"></tbody>
+          </table></div>
+        </div>
       </section>
 
       <section id="simulation-results" hidden>
