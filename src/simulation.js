@@ -336,8 +336,7 @@ form.addEventListener("submit", async (event) => {
     renderSnapshot(ranked, snapshotStats, anchor, cutoff, reference.timestamp, before.length);
     resultsNode.hidden = false;
     exportButton.disabled = false;
-    statusNode.textContent = "Replay complete. Ranking used matches had results posted by " + formatTime(reference.timestamp)
-      + (missingTimestamps ? ". " + missingTimestamps + " completed matches without result-posted timestamps were excluded." : ".");
+    statusNode.textContent = "Replay complete. " + before.length + " completed qualification matches were included using " + timestampLabel + " through " + formatTime(reference.timestamp) + "; " + after.length + " later matches were held out.";
   } catch (error) {
     statusNode.textContent = "Replay failed: " + error.message;
   }
