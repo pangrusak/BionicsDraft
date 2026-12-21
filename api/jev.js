@@ -41,7 +41,7 @@ async function getJson(url, options = {}) {
   return response.json();
 }
 
-async function loadAuthoritativeEventData(event, tbaKey) {
+async function loadAuthoritativeEventData(event, tbaKey, firstCredentials) {
   const headers = { 'X-TBA-Auth-Key': tbaKey };
   const encodedEvent = encodeURIComponent(event);
   const [teamEvents, statboticsMatches, tbaTeams, tbaMatches] = await Promise.all([
@@ -51,7 +51,7 @@ async function loadAuthoritativeEventData(event, tbaKey) {
     getJson(TBA_BASE + '/event/' + encodedEvent + '/matches/simple', { headers })
   ]);
   const teams = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches);
-  const first = await fetchFirstEventData(event);
+  const first = await fetchFirstEventData(event, firstCredentials);
   return {
     teams,
     first,
@@ -187,8 +187,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const eventData = await loadAuthoritativeEventData(event, tbaKey);
-    eventData.first = await fetchFirstEventData(event, {
+    const eventData = await loadAuthoritativeEventData(event, tbaKey, {
       FIRST_API_USERNAME: String(req.headers['x-bionics-first-username'] || process.env.FIRST_API_USERNAME || '').trim(),
       FIRST_API_TOKEN: String(req.headers['x-bionics-first-token'] || process.env.FIRST_API_TOKEN || '').trim()
     });
