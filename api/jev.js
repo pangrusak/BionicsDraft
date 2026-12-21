@@ -257,6 +257,13 @@ export default async function handler(req, res) {
         rankingRows: Array.isArray(eventData.first.rankings?.Rankings) ? eventData.first.rankings.Rankings.length
           : Array.isArray(eventData.first.rankings?.rankings) ? eventData.first.rankings.rankings.length : 0
       },
+      agameEvidence: {
+        rankings: eventData.agame.endpoints.rankings?.data || null,
+        scheduleStrength: eventData.agame.endpoints.scheduleStrength?.data || null,
+        insights: eventData.agame.endpoints.insights?.data || null,
+        chaos: eventData.agame.endpoints.chaos?.data || null,
+        upsets: eventData.agame.endpoints.upsets?.data || null
+      },
       agameAnalytics: {
         configured: eventData.agame.configured,
         available: eventData.agame.available,
