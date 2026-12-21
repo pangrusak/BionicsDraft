@@ -317,12 +317,16 @@ function renderAgameContext(payload) {
   const comparisonNode = document.querySelector("#agame-comparisons");
   const eventPayloads = document.querySelector("#agame-event-payloads");
   const teamPayloads = document.querySelector("#agame-team-payloads");
-  if (!section || !eventNode || !teamNode || !comparisonNode || !eventPayloads || !teamPayloads) return;
+  const seasonNode = document.querySelector("#agame-season-context");
+  const seasonPayloads = document.querySelector("#agame-season-payloads");
+  if (!section || !eventNode || !teamNode || !comparisonNode || !eventPayloads || !teamPayloads || !seasonNode || !seasonPayloads) return;
   eventNode.replaceChildren();
   teamNode.replaceChildren();
   comparisonNode.replaceChildren();
   eventPayloads.replaceChildren();
   teamPayloads.replaceChildren();
+  seasonNode.replaceChildren();
+  seasonPayloads.replaceChildren();
   const analytics = payload.agameAnalytics;
   if (!analytics) {
     section.hidden = true;
@@ -347,6 +351,29 @@ function renderAgameContext(payload) {
       pre.textContent = JSON.stringify(endpoint.data, null, 2);
       details.append(summary, pre);
       eventPayloads.append(details);
+    }
+  }
+  const season = payload.agameSeason;
+  if (season) {
+    for (const [name, endpoint] of Object.entries(season.endpoints || {})) {
+      const row = document.createElement("tr");
+      const label = document.createElement("td");
+      label.textContent = name;
+      const state = document.createElement("td");
+      state.textContent = endpoint.available ? "Available" : "Unavailable";
+      const detail = document.createElement("td");
+      detail.textContent = endpoint.error || (endpoint.data == null ? "No response payload" : "Data loaded");
+      row.append(label, state, detail);
+      seasonNode.append(row);
+      if (endpoint.data != null) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = "View " + name + " data";
+        const pre = document.createElement("pre");
+        pre.textContent = JSON.stringify(endpoint.data, null, 2);
+        details.append(summary, pre);
+        seasonPayloads.append(details);
+      }
     }
   }
   const context = payload.agameTeamContext;
