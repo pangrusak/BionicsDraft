@@ -102,3 +102,21 @@ footer {
 }
 .file-button input { max-width: 230px; padding: 0; }
 .warning { color: #9a3412; font-weight: 600; }
+
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0 20px;
+}
+.site-header h1 { margin: 0; }
+.site-header p { margin: 5px 0 0; }
+.site-logo {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+@media (max-width: 480px) {
+  .site-logo { width: 58px; height: 58px; }
+}

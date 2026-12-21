@@ -4,12 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BionicsDraft API Settings</title>
+    <link rel="icon" type="image/png" href="/bionicslogo.png" />
+    <link rel="apple-touch-icon" href="/bionicslogo.png" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/src/settings.js"></script>
   </head>
   <body>
     <main class="settings-card">
-      <h1>API settings</h1>
+      <header class="site-header">
+        <img class="site-logo" src="/bionicslogo.png" alt="Bionics logo" />
+        <div><h1>API settings</h1></div>
+      </header>
       <p>Connect your own API accounts. Credentials are stored in this browser tab's session storage and sent only to this BionicsDraft server over HTTPS when a request needs them.</p>
       <p class="note">Keys are not saved to the repository or Vercel. Closing the browser tab clears these session values. Anyone with access to this browser session can still use them. Do not use a shared or public computer.</p>
       <form id="settings-form">
