@@ -45,11 +45,26 @@ function initializeYears() {
   yearSelect.value = String(currentYear);
 }
 
+function credentialHeaders() {
+  const headers = {};
+  const values = {
+    "x-bionics-tba-key": "tbaKey",
+    "x-bionics-typesafe-key": "typesafeKey",
+    "x-bionics-first-username": "firstUsername",
+    "x-bionics-first-token": "firstToken"
+  };
+  for (const [header, key] of Object.entries(values)) {
+    const value = sessionStorage.getItem("bionicsdraft." + key);
+    if (value) headers[header] = value;
+  }
+  return headers;
+}
+
 async function loadEvents(year) {
   eventSelect.replaceChildren(new Option("Loading events...", ""));
   eventListStatus.textContent = `Loading ${year} events from The Blue Alliance...`;
   try {
-    const response = await fetch(`/api/events?year=${encodeURIComponent(year)}`);
+    const response = await fetch(`/api/events?year=${encodeURIComponent(year)}`, { headers: credentialHeaders() });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
 
@@ -391,7 +406,9 @@ async function evaluateWithJev(eventKey, anchorNumber) {
     const response = await fetch('/api/jev', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: eventKey, anchorTeam: anchorNumber, scoutingProfiles })
+      headers: { 'Content-Type': 'application/json', ...credentialHeaders() },
+      body: JSON.stringify({ event: eventKey, anchorTeam: anchorNumber, scoutingProfiles,
+        jevModel: sessionStorage.getItem('bionicsdraft.jevModel') || '' })
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? "Jev request failed: " + response.status);
@@ -449,7 +466,7 @@ form.addEventListener("submit", async (event) => {
   renderAllianceAnalysis(null);
 
   try {
-    const response = await fetch(`/api/event?event=${encodeURIComponent(eventKey)}`);
+    const response = await fetch(`/api/event?event=${encodeURIComponent(eventKey)}`, { headers: credentialHeaders() });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
 
