@@ -26,7 +26,7 @@
 
       <header class="document-heading">
         <h1>Replay an event.</h1>
-        <p>Freeze the data at a qualification match, rank potential partners using only results available up to that point, then inspect what happened afterward.</p>
+        <p>Take a timestamped snapshot during qualification, rank teams while accounting for the opponents they faced, then test the ranking against later matches.</p>
       </header>
 
       <section class="simulation-controls">
@@ -43,7 +43,7 @@
           </label>
           <button type="submit">Run replay</button>
         </form>
-        <p class="note">The cutoff is inclusive. Only completed qualification matches at or before it are used to rank teams. Later qualification matches are held back for the validation section.</p>
+        <p class="note">The selected match is the time boundary, not a numeric match-number boundary. All completed qualification matches with an actual completion time at or before that match are included, even if match numbers ran out of order. Matches without timestamps are excluded.</p>
         <p id="simulation-status" role="status">Enter an event key and run the replay.</p>
       </section>
 
@@ -52,19 +52,25 @@
         <p id="snapshot-summary"></p>
         <div class="simulation-metrics" id="snapshot-metrics"></div>
         <h3>Partner candidates at that point</h3>
-        <p class="note">Candidates are ranked by average alliance score differential per appearance before the cutoff. This is an alliance-level proxy, not an individual robot rating.</p>
+        <p class="note">Teams are ranked by a schedule-adjusted rating fitted to alliance score margins. The model estimates each team's contribution while accounting for the other five teams on the field. It is still an imperfect alliance-level estimate, not a robot-level EPA or scouting grade.</p>
         <div class="table-wrap"><table>
-          <thead><tr><th>Rank</th><th>Team</th><th>Matches</th><th>W-L-T</th><th>Win rate</th><th>Avg. alliance score diff.</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Team</th><th>Matches</th><th>W-L-T</th><th>Win rate</th><th>Adjusted rating</th><th>Raw avg. margin</th></tr></thead>
           <tbody id="snapshot-table"></tbody>
         </table></div>
 
         <div class="section-heading"><div><h2>Held-out results</h2></div></div>
         <p id="validation-summary"></p>
         <div class="simulation-metrics" id="validation-metrics"></div>
-        <h3>How the candidates performed afterward</h3>
-        <p class="note">These are the teams' later qualification-match alliance results, wherever they appeared. They are not results from a simulated three-team alliance, and the same alliance score is attributed to every team on that alliance.</p>
+        <h3>Ranking quality</h3>
+        <p class="note">Compare the top of the pre-cutoff ranking with the rest of the field using later qualification results. Groups overlap by design: the top 2 are included in the top 5 and top 10. Later alliance results are shared outcomes, not isolated robot contributions.</p>
         <div class="table-wrap"><table>
-          <thead><tr><th>Team</th><th>Later matches</th><th>W-L-T</th><th>Win rate</th><th>Avg. alliance score diff.</th></tr></thead>
+          <thead><tr><th>Group</th><th>Teams</th><th>Later appearances</th><th>W-L-T</th><th>Win rate</th><th>Avg. alliance score diff.</th></tr></thead>
+          <tbody id="ranking-validation-table"></tbody>
+        </table></div>
+        <h3>Held-out results by team</h3>
+        <p class="note">Every ranked team is shown, including teams with no later appearance.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Rank</th><th>Team</th><th>Later matches</th><th>W-L-T</th><th>Win rate</th><th>Avg. alliance score diff.</th></tr></thead>
           <tbody id="validation-table"></tbody>
         </table></div>
         <div class="simulation-actions">
@@ -74,8 +80,8 @@
 
       <section class="simulation-method">
         <div class="section-heading"><div><h2>What this replay can tell you</h2></div></div>
-        <p>It can show whether a simple ranking based on early event results tends to surface teams that later appear on stronger alliances. It cannot isolate a team's contribution, account for schedule strength, or prove that the two highest-ranked teams would have made a strong alliance together.</p>
-        <p>Qualification results are shared by all three robots on an alliance. Treat the numbers as historical context for scouting, not as robot-level performance or a causal estimate. A better next step is to compare this replay with actual scouting observations and the event's alliance selections.</p>
+        <p>It can show whether an early, schedule-adjusted ranking tends to surface teams that later appear on stronger alliances. It cannot isolate a team's contribution or prove that the two highest-ranked teams would have made a strong alliance together.</p>
+        <p>The model is a regularized linear fit to alliance score margins. Its ratings are estimates, not official EPA. Qualification results are shared by all three robots on an alliance, so the validation still cannot tell us which robot caused the result. Treat it as a ranking check, not proof of individual ability.</p>
       </section>
 
       <footer>
