@@ -72,7 +72,10 @@ export async function fetchAgameEventData(eventKey, apiKey = '') {
     chaos: '/event/' + event + '/chaos',
     upsets: '/event/' + event + '/upsets',
     predictions: '/predict/event/' + event,
-    liveWebcast: '/event/' + event + '/webcasts/live'
+    liveWebcast: '/event/' + event + '/webcasts/live',
+    nexusLive: '/nexus/event/' + event + '/live',
+    nexusSchedule: '/nexus/event/' + event + '/schedule',
+    nexusDetails: '/nexus/event/' + event + '/details'
   };
   const result = await fetchEndpoints(paths, apiKey);
   return { configured: Boolean(apiKey), ...result };
@@ -84,10 +87,15 @@ export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
     const id = encodeURIComponent(team);
     const season = encodeURIComponent(year);
     const paths = {
+      profile: '/team/' + id + '?year=' + season,
       summary: '/team/' + id + '/summary/' + season,
       matchStats: '/team/' + id + '/match-stats/' + season,
       oprs: '/team/' + id + '/oprs/' + season,
-      events: '/team/' + id + '/events/' + season
+      events: '/team/' + id + '/events/' + season,
+      matches: '/team/' + id + '/matches/' + season,
+      media: '/team/' + id + '/media?year=' + season,
+      honors: '/team/' + id + '/honors',
+      regionalPool: '/insights/team/' + id + '/pool/' + season
     };
     const result = await fetchEndpoints(paths, apiKey);
     return [team, result];
@@ -112,4 +120,20 @@ export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
     teams: Object.fromEntries(teamResults),
     comparisons
   };
+}
+
+
+export async function fetchAgameSeasonData(year, apiKey = '') {
+  const season = encodeURIComponent(year);
+  const paths = {
+    years: '/years',
+    events: '/events/' + season,
+    summary: '/insights/season/' + season + '/summary',
+    weekly: '/insights/season/' + season + '/weekly',
+    alliances: '/insights/season/' + season + '/alliances',
+    regionalPool: '/insights/regional_pool/' + season,
+    topTeamsCopr: '/insights/top_teams_copr/' + season
+  };
+  const result = await fetchEndpoints(paths, apiKey);
+  return { configured: Boolean(apiKey), year: Number(year), ...result };
 }
