@@ -2,7 +2,8 @@ const fields = {
   "tba-key": "tbaKey",
   "typesafe-key": "typesafeKey",
   "first-username": "firstUsername",
-  "first-token": "firstToken",\n  "agame-key": "agameKey",
+  "first-token": "firstToken",
+  "agame-key": "agameKey",
   "jev-model": "jevModel"
 };
 const status = document.querySelector("#settings-status");
