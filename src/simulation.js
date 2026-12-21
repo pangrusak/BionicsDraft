@@ -33,8 +33,8 @@ function isCompleted(match) {
     && Number.isFinite(Number(blue)) && Number(red) >= 0 && Number(blue) >= 0;
 }
 
-function actualTimestamp(match) {
-  const value = Number(match.actual_time);
+function resultPostedTimestamp(match) {
+  const value = Number(match.post_result_time);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
@@ -185,7 +185,7 @@ function renderSnapshot(ranked, snapshotStats, anchor, cutoff, cutoffTimestamp, 
   const chosen = ranked.slice(0, 2);
   const anchorStats = snapshotStats.find((item) => item.team === anchor);
   snapshotSummary.textContent = "Snapshot taken at " + formatTime(cutoffTimestamp)
-    + ", when qualification match " + cutoff + " was completed. " + snapshotCount
+    + ", when qualification match " + cutoff + " results were posted. " + snapshotCount
     + " completed qualification matches had timestamps at or before that point. Match numbers may run out of order.";
   renderMetricStrip(snapshotMetrics, [
     { label: "Anchor record", value: anchorStats ? formatRecord(anchorStats) : "No data" },
@@ -293,12 +293,12 @@ form.addEventListener("submit", async (event) => {
     if (!teams.includes(anchor)) throw new Error("Anchor team " + anchor + " was not found in " + eventKey + ".");
 
     const allMatches = (payload.tba?.matches || [])
-      .map((match) => ({ match, number: qualificationNumber(match), timestamp: actualTimestamp(match) }))
+      .map((match) => ({ match, number: qualificationNumber(match), timestamp: resultPostedTimestamp(match) }))
       .filter((item) => item.number != null && isCompleted(item.match));
     const reference = allMatches.find((item) => item.number === cutoff);
     if (!reference) throw new Error("Qualification match " + cutoff + " is not completed or was not found.");
     if (reference.timestamp == null) {
-      throw new Error("The selected match has no actual completion timestamp. A chronological replay cannot be built from this event data.");
+      throw new Error("The selected match has no result-posted timestamp. A chronological replay cannot be built from this event data.");
     }
     const timestamped = allMatches.filter((item) => item.timestamp != null);
     const missingTimestamps = allMatches.length - timestamped.length;
@@ -320,8 +320,8 @@ form.addEventListener("submit", async (event) => {
     renderSnapshot(ranked, snapshotStats, anchor, cutoff, reference.timestamp, before.length);
     resultsNode.hidden = false;
     exportButton.disabled = false;
-    statusNode.textContent = "Replay complete. Ranking used matches completed by " + formatTime(reference.timestamp)
-      + (missingTimestamps ? ". " + missingTimestamps + " completed matches without timestamps were excluded." : ".");
+    statusNode.textContent = "Replay complete. Ranking used matches had results posted by " + formatTime(reference.timestamp)
+      + (missingTimestamps ? ". " + missingTimestamps + " completed matches without result-posted timestamps were excluded." : ".");
   } catch (error) {
     statusNode.textContent = "Replay failed: " + error.message;
   }
