@@ -16,8 +16,9 @@ function countFor(map, team) {
 }
 
 export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = [], firstRankings = null) {
+  const rankingPayload = firstRankings && (firstRankings.Rankings || firstRankings.rankings || firstRankings.data);
   const rankingRows = Array.isArray(firstRankings) ? firstRankings
-    : firstRankings && (firstRankings.Rankings || firstRankings.rankings || firstRankings.data) || [];
+    : Array.isArray(rankingPayload) ? rankingPayload : [];
   const officialRankings = new Map(rankingRows.map((item) => [
     Number(item.teamNumber ?? item.TeamNumber ?? item.team ?? item.team_number), item
   ]).filter(([team]) => Number.isInteger(team) && team > 0));
