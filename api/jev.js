@@ -163,11 +163,11 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.TYPESAFE_API_KEY;
+  const apiKey = String(req.headers['x-bionics-typesafe-key'] || process.env.TYPESAFE_API_KEY || '').trim();
   if (!apiKey) {
     return res.status(503).json({ error: 'Jev is not configured. Add TYPESAFE_API_KEY to the Vercel environment.' });
   }
-  const tbaKey = process.env.TBA_AUTH_KEY;
+  const tbaKey = String(req.headers['x-bionics-tba-key'] || process.env.TBA_AUTH_KEY || '').trim();
   if (!tbaKey) {
     return res.status(503).json({ error: 'TBA_AUTH_KEY is not configured on the server.' });
   }
@@ -188,6 +188,10 @@ export default async function handler(req, res) {
 
   try {
     const eventData = await loadAuthoritativeEventData(event, tbaKey);
+    eventData.first = await fetchFirstEventData(event, {
+      FIRST_API_USERNAME: String(req.headers['x-bionics-first-username'] || process.env.FIRST_API_USERNAME || '').trim(),
+      FIRST_API_TOKEN: String(req.headers['x-bionics-first-token'] || process.env.FIRST_API_TOKEN || '').trim()
+    });
     const eventTeamNumbers = new Set(eventData.teams.map((team) => Number(team.team)));
     const scoutingProfiles = Array.isArray(req.body && req.body.scoutingProfiles)
       ? req.body.scoutingProfiles
@@ -246,7 +250,8 @@ export default async function handler(req, res) {
       recordCounts: Object.fromEntries(Object.entries(eventData.first).filter(([key, value]) => Array.isArray(value)).map(([key, value]) => [key, value.length]))
     };
     request.state.dataMethodology.source += ' FIRST Events API availability and returned record counts are included as supplemental provenance; its raw payload is deliberately excluded to avoid duplicating large match records already represented by TBA and Statbotics.';
-    const model = process.env.JEV_MODEL || 'jev-latest';
+    const requestedModel = String(req.body && req.body.jevModel || '').trim();
+    const model = /^[a-zA-Z0-9._:-]{1,80}$/.test(requestedModel) ? requestedModel : (process.env.JEV_MODEL || 'jev-latest');
     const evaluation = await evaluateCandidates(apiKey, model, request);
     const answers = evaluation.payload.answers;
     const answer = answers.best_pair;
