@@ -53,7 +53,8 @@ function credentialHeaders() {
     "x-bionics-tba-key": "tbaKey",
     "x-bionics-typesafe-key": "typesafeKey",
     "x-bionics-first-username": "firstUsername",
-    "x-bionics-first-token": "firstToken",\n    "x-bionics-agame-key": "agameKey"
+    "x-bionics-first-token": "firstToken",
+    "x-bionics-agame-key": "agameKey"
   };
   for (const [header, key] of Object.entries(values)) {
     const value = sessionStorage.getItem("bionicsdraft." + key);
@@ -619,7 +620,10 @@ form.addEventListener("submit", async (event) => {
     const firstStatus = payload.first?.available
       ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
       : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
-    const agameStatus = payload.agame?.available\n      ? ` AGame analytics loaded ${payload.agame.availableCount}/${payload.agame.endpointCount} endpoints.`\n      : payload.agame?.configured ? " AGame key supplied, but its event endpoints were unavailable." : " AGame analytics not connected.";\n    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus + agameStatus;
+    const agameStatus = payload.agame?.available
+      ? ` AGame analytics loaded ${payload.agame.availableCount}/${payload.agame.endpointCount} endpoints.`
+      : payload.agame?.configured ? " AGame key supplied, but its event endpoints were unavailable." : " AGame analytics not connected.";
+    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus + agameStatus;
     await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
@@ -668,7 +672,8 @@ exportCsvButton.addEventListener("click", () => {
     "combined_total_epa", "auto_epa", "teleop_epa", "endgame_epa", "jev_selection_probability"];
   const cell = (value) => {
     const text = value == null ? "" : String(value);
-    return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    return /[",
+\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   };
   const rows = (lastEvaluation.payload.rankedPairs || []).map((pair, index) => {
     const profile = pair.profile || {};
@@ -677,7 +682,8 @@ exportCsvButton.addEventListener("click", () => {
       profile.total, profile.auto, profile.teleop, profile.endgame, pair.probability
     ].map(cell).join(",");
   });
-  const csv = [columns.join(","), ...rows].join("\r\n");
+  const csv = [columns.join(","), ...rows].join("\r
+");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
