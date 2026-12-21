@@ -105,6 +105,15 @@
         <p class="note">Only pairs dominated across all four headline EPA metrics (total, auto, teleop, and endgame) are removed. Detailed game-specific scoring components and RP estimates still go to Jev, but do not drive this filter. Jev's selection probabilities are not match-win probabilities or calibrated accuracy. Match scores are alliance-level and cannot establish individual robot reliability. Use this as a scouting shortlist, then validate with direct scouting.</p>
       </section>
 
+      <section>
+        <h2>Local draft board</h2>
+        <p class="note">Save candidate pairs, track their status, and attach short scouting notes. This board stays in this browser's local storage and is not included in API requests or exports.</p>
+        <table>
+          <thead><tr><th>Partner pair</th><th>Event / anchor</th><th>Jev probability</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
+          <tbody id="draft-board"></tbody>
+        </table>
+      </section>
+
       <section id="alliance-analysis">
         <h2>Alliance role compatibility</h2>
         <p id="role-summary">Load a Jev recommendation to compare the three teams' relative scoring profiles.</p>
