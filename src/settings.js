@@ -4,6 +4,7 @@ const fields = {
   "first-username": "firstUsername",
   "first-token": "firstToken",
   "agame-key": "agameKey",
+  "nexus-key": "nexusKey",
   "jev-model": "jevModel"
 };
 const status = document.querySelector("#settings-status");
@@ -111,5 +112,29 @@ document.querySelector("#test-agame").addEventListener("click", async () => {
       + " season endpoints). Event: " + details + " Season: " + seasonDetails;
   } catch (error) {
     status.textContent = "AGame connection failed: " + error.message;
+  }
+});
+
+document.querySelector("#test-nexus").addEventListener("click", async () => {
+  const event = document.querySelector("#test-event-key").value.trim().toLowerCase();
+  const key = document.querySelector("#nexus-key").value.trim()
+    || sessionStorage.getItem("bionicsdraft.nexusKey") || "";
+  if (!/^[0-9]{4}[a-z0-9]+$/.test(event)) {
+    status.textContent = "Enter a valid event key, such as 2026orore.";
+    return;
+  }
+  status.textContent = "Testing FRC Nexus Pull API key...";
+  try {
+    const response = await fetch("/api/nexus?event=" + encodeURIComponent(event), {
+      headers: key ? { "x-bionics-nexus-key": key } : {}
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
+    const events = payload.endpoints?.events;
+    const tracked = events?.available && events.data?.[event];
+    status.textContent = "Nexus key accepted. " + payload.availableCount + "/" + payload.endpointCount
+      + " endpoints returned data. " + (tracked ? "This event is listed by Nexus." : "This event is not currently listed by Nexus; event-specific features may be unavailable.");
+  } catch (error) {
+    status.textContent = "Nexus connection failed: " + error.message;
   }
 });
