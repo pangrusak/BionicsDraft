@@ -194,6 +194,8 @@ function renderJev(payload) {
 
   for (const pair of payload.rankedPairs || []) {
     const row = document.createElement("tr");
+    row.dataset.teams = [pair.first?.team, pair.second?.team].filter(Boolean).join(",");
+    row.dataset.probability = Number.isFinite(pair.probability) ? String(pair.probability * 100) : "";
     const profile = pair.profile || {};
     const values = [
       pair.first.team + " " + (pair.first.name || ""),
@@ -471,6 +473,39 @@ form.addEventListener("submit", async (event) => {
 });
 
 
+
+function applyShortlistFilters() {
+  const minimum = Number(document.querySelector("#minimum-probability").value || 0);
+  const excluded = new Set(
+    document.querySelector("#unavailable-teams").value
+      .split(/[\\s,;]+/)
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value > 0)
+  );
+  let visible = 0;
+  let total = 0;
+  for (const row of jevAlliancesNode.rows) {
+    total++;
+    const teams = row.dataset.teams.split(",").map(Number);
+    const probability = row.dataset.probability === "" ? null : Number(row.dataset.probability);
+    const matchesProbability = minimum === 0 || (probability != null && probability >= minimum);
+    const hasUnavailableTeam = teams.some((team) => excluded.has(team));
+    const show = matchesProbability && !hasUnavailableTeam;
+    row.hidden = !show;
+    if (show) visible++;
+  }
+  document.querySelector("#shortlist-filter-status").textContent =
+    "Showing " + visible + " of " + total + " evaluated pairs"
+    + (excluded.size ? "; excluding teams " + [...excluded].join(", ") : "")
+    + (minimum ? "; minimum Jev selection probability " + minimum + "%" : "") + ".";
+}
+
+document.querySelector("#apply-shortlist-filters").addEventListener("click", applyShortlistFilters);
+document.querySelector("#reset-shortlist-filters").addEventListener("click", () => {
+  document.querySelector("#minimum-probability").value = "0";
+  document.querySelector("#unavailable-teams").value = "";
+  applyShortlistFilters();
+});
 
 exportCsvButton.addEventListener("click", () => {
   if (!lastEvaluation) return;
