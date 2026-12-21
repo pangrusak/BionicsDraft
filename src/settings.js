@@ -92,21 +92,19 @@ document.querySelector("#test-agame").addEventListener("click", async () => {
     status.textContent = "Enter a valid event key, such as 2026orore.";
     return;
   }
-  if (!key) {
-    status.textContent = "Enter your FRC Analytics (AGame) API key first.";
-    return;
-  }
-  status.textContent = "Testing FRC Analytics (AGame) endpoints...";
+  status.textContent = key
+    ? "Testing FRC Analytics (AGame) endpoints with the entered key..."
+    : "Testing FRC Analytics (AGame) using the Vercel server configuration...";
   try {
     const response = await fetch("/api/agame-status?event=" + encodeURIComponent(event), {
-      headers: { "x-bionics-agame-key": key }
+      headers: key ? { "x-bionics-agame-key": key } : {}
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "HTTP " + response.status);
     const details = Object.entries(payload.endpoints || {})
       .map(([name, result]) => name + ": " + (result.available ? "OK" : "unavailable")).join("; ");
     status.textContent = "AGame connection " + (payload.available ? "successful" : "failed")
-      + " (" + payload.availableCount + "/" + payload.endpointCount + " endpoints). " + details;
+      + " (" + payload.availableCount + "/" + payload.endpointCount + " event endpoints). " + details;
   } catch (error) {
     status.textContent = "AGame connection failed: " + error.message;
   }
