@@ -50,8 +50,8 @@ async function loadAuthoritativeEventData(event, tbaKey, firstCredentials) {
     getJson(TBA_BASE + '/event/' + encodedEvent + '/teams/simple', { headers }),
     getJson(TBA_BASE + '/event/' + encodedEvent + '/matches/simple', { headers })
   ]);
-  const teams = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches);
   const first = await fetchFirstEventData(event, firstCredentials);
+  const teams = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches, first.rankings);
   return {
     teams,
     first,
@@ -241,11 +241,19 @@ export default async function handler(req, res) {
       eventKey: event,
       matchCalibration: eventData.matchCalibration,
       scoutingProfiles: jevScoutingProfiles,
-      firstEventsApi: { configured: eventData.first.configured, available: eventData.first.available, errors: eventData.first.errors || [] }
+      firstEventsApi: {
+        configured: eventData.first.configured,
+        available: eventData.first.available,
+        errors: eventData.first.errors || [],
+        rankingsAvailable: Boolean(eventData.first.rankings),
+        rankingRows: Array.isArray(eventData.first.rankings?.Rankings) ? eventData.first.rankings.Rankings.length
+          : Array.isArray(eventData.first.rankings?.rankings) ? eventData.first.rankings.rankings.length : 0
+      }
     });
     request.state.dataMethodology.firstEventsApi = {
       configured: eventData.first.configured,
       available: eventData.first.available,
+      rankingsAvailable: Boolean(eventData.first.rankings),
       recordCounts: Object.fromEntries(Object.entries(eventData.first).filter(([key, value]) => Array.isArray(value)).map(([key, value]) => [key, value.length]))
     };
     request.state.dataMethodology.source += ' FIRST Events API availability and returned record counts are included as supplemental provenance; its raw payload is deliberately excluded to avoid duplicating large match records already represented by TBA and Statbotics.';
