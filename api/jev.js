@@ -165,11 +165,11 @@ export default async function handler(req, res) {
 
   const apiKey = String(req.headers['x-bionics-typesafe-key'] || process.env.TYPESAFE_API_KEY || '').trim();
   if (!apiKey) {
-    return res.status(503).json({ error: 'Jev is not configured. Add TYPESAFE_API_KEY to the Vercel environment.' });
+    return res.status(503).json({ error: 'Add a TypeSafe API key in API settings or configure TYPESAFE_API_KEY on the server.' });
   }
   const tbaKey = String(req.headers['x-bionics-tba-key'] || process.env.TBA_AUTH_KEY || '').trim();
   if (!tbaKey) {
-    return res.status(503).json({ error: 'TBA_AUTH_KEY is not configured on the server.' });
+    return res.status(503).json({ error: 'Add a TBA API key in API settings or configure TBA_AUTH_KEY on the server.' });
   }
 
   const event = String(req.body && req.body.event || '').trim();
