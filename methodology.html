@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#173c30" />
+    <title>BionicsDraft | Methodology</title>
+    <link rel="icon" type="image/png" href="/bionicslogo.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="content-page">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="BionicsDraft home">
+          <img class="site-logo" src="/bionicslogo.png" alt="" />
+          <span><strong>BionicsDraft</strong><small>Alliance workbench</small></span>
+        </a>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="/">Workbench</a>
+          <a class="active" href="/methodology.html" aria-current="page">Methodology</a>
+          <a href="/settings.html">Settings</a>
+        </nav>
+      </header>
+
+      <header class="document-heading">
+        <p class="section-kicker">HOW THE EVALUATION WORKS</p>
+        <h1>Understand the numbers before using them.</h1>
+        <p>BionicsDraft combines public event data, team scouting, and a structured Jev evaluation. Each source answers a different question. None should be treated as a complete picture of a robot.</p>
+      </header>
+
+      <section>
+        <h2>1. EPA baseline</h2>
+        <p>Statbotics EPA provides a common quantitative starting point for comparing teams. BionicsDraft displays total EPA alongside autonomous, teleoperated, and endgame components so a strong overall number does not hide a weak phase.</p>
+        <p>EPA is a model estimate, not a guarantee of future performance. Event context, sample size, schedule, robot changes, and match conditions all matter.</p>
+      </section>
+
+      <section>
+        <h2>2. Jev complementary evaluation</h2>
+        <p>Jev receives candidate partner combinations and team profiles, then evaluates how well the teams complement the anchor. The evaluation can consider scoring balance and scouting evidence that a simple sum of EPA cannot capture.</p>
+        <p><strong>Selection probability is not a match-win probability.</strong> It describes Jev's choice among the candidates it evaluated. It is not calibrated accuracy, and it should not be read as the chance that an alliance wins a match.</p>
+      </section>
+
+      <section>
+        <h2>3. Scouting evidence</h2>
+        <p>Imported Bionic Scouting records can add pit observations, subjective match notes, and objective match metrics. Records are filtered to the selected event. Numeric summaries use only records that contain the field being measured.</p>
+        <p>A missing report is unknown, not a zero and not evidence of failure. Scout disagreement is surfaced rather than silently averaged away.</p>
+      </section>
+
+      <section>
+        <h2>4. Reliability limitations</h2>
+        <p>The reliability panel looks for explicit positive and issue language in scouting notes and displays available consistency proxies. It does not calculate a verified robot failure rate. EPA variation is not a direct measure of mechanical reliability.</p>
+        <p>Team-level match scores are alliance-level results. They cannot establish which individual robot caused a score, missed a cycle, or experienced a failure. Use direct match observations and pit scouting to validate concerns.</p>
+      </section>
+
+      <section>
+        <h2>5. Draft board and privacy</h2>
+        <p>The draft board is stored in this browser's local storage. It is not sent to Jev and is not included in the analysis report export. Use the board backup controls to move it between browsers or computers.</p>
+        <p>Analysis report exports may include scout notes and should be treated as team-confidential. API credentials are managed separately in session storage on the Settings page.</p>
+      </section>
+
+      <section class="method-callout">
+        <h2>Use the tool as evidence, not as the decision-maker.</h2>
+        <p>Start with the quantitative baseline, check what the scouting records actually say, compare complementary roles, and then make a human selection decision. The model can organize evidence. It cannot watch a robot for you.</p>
+      </section>
+
+      <footer>
+        <span>BionicsDraft · Team 4909</span>
+        <a href="/">Return to workbench</a>
+      </footer>
+    </main>
+  </body>
+</html>
