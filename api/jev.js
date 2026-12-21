@@ -1,4 +1,5 @@
 import { fetchFirstEventData } from '../src/first-api.js';
+import { fetchAgameEventData } from '../src/agame-api.js';
 import { analyzeAlliance, summarizeObjectiveMetrics } from '../src/analysis.js';
 import {
   buildChoiceQuestion,
@@ -41,7 +42,7 @@ async function getJson(url, options = {}) {
   return response.json();
 }
 
-async function loadAuthoritativeEventData(event, tbaKey, firstCredentials) {
+async function loadAuthoritativeEventData(event, tbaKey, firstCredentials, agameKey) {
   const headers = { 'X-TBA-Auth-Key': tbaKey };
   const encodedEvent = encodeURIComponent(event);
   const [teamEvents, statboticsMatches, tbaTeams, tbaMatches] = await Promise.all([
@@ -50,11 +51,15 @@ async function loadAuthoritativeEventData(event, tbaKey, firstCredentials) {
     getJson(TBA_BASE + '/event/' + encodedEvent + '/teams/simple', { headers }),
     getJson(TBA_BASE + '/event/' + encodedEvent + '/matches/simple', { headers })
   ]);
-  const first = await fetchFirstEventData(event, firstCredentials);
+  const [first, agame] = await Promise.all([
+    fetchFirstEventData(event, firstCredentials),
+    fetchAgameEventData(event, agameKey)
+  ]);
   const teams = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches, first.rankings);
   return {
     teams,
     first,
+    agame,
     tbaMatches,
     matchCalibration: summarizeMatchCalibration(statboticsMatches),
     qualificationMatchCount: tbaMatches.filter((match) => match.comp_level === 'qm').length
@@ -190,7 +195,7 @@ export default async function handler(req, res) {
     const eventData = await loadAuthoritativeEventData(event, tbaKey, {
       FIRST_API_USERNAME: String(req.headers['x-bionics-first-username'] || process.env.FIRST_API_USERNAME || '').trim(),
       FIRST_API_TOKEN: String(req.headers['x-bionics-first-token'] || process.env.FIRST_API_TOKEN || '').trim()
-    });
+    }, String(req.headers['x-bionics-agame-key'] || process.env.AGAME_API_KEY || '').trim());
     const eventTeamNumbers = new Set(eventData.teams.map((team) => Number(team.team)));
     const scoutingProfiles = Array.isArray(req.body && req.body.scoutingProfiles)
       ? req.body.scoutingProfiles
@@ -248,8 +253,19 @@ export default async function handler(req, res) {
         rankingsAvailable: Boolean(eventData.first.rankings),
         rankingRows: Array.isArray(eventData.first.rankings?.Rankings) ? eventData.first.rankings.Rankings.length
           : Array.isArray(eventData.first.rankings?.rankings) ? eventData.first.rankings.rankings.length : 0
-      }
+      },
+      agameAnalytics: eventData.agame
     });
+    request.state.dataMethodology.agameAnalytics = {
+      configured: eventData.agame.configured,
+      available: eventData.agame.available,
+      availableCount: eventData.agame.availableCount,
+      endpointCount: eventData.agame.endpointCount,
+      endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, result.available
+        ? { available: true, data: result.data }
+        : { available: false, error: result.error }]))
+    };
+    request.state.dataMethodology.source += ' FRC Analytics (AGame) event insights, schedule-strength estimates, event chaos, and upset summaries are supplemental context. These are event-level derived analytics, not independent robot-level measurements, and are not treated as historical cutoff-safe evidence.';
     request.state.dataMethodology.firstEventsApi = {
       configured: eventData.first.configured,
       available: eventData.first.available,
@@ -302,6 +318,15 @@ export default async function handler(req, res) {
       selectionRounds: evaluation.selectionRounds,
       qualificationMatchCount: eventData.qualificationMatchCount,
       matchCalibration: eventData.matchCalibration,
+      agameAnalytics: {
+        configured: eventData.agame.configured,
+        available: eventData.agame.available,
+        availableCount: eventData.agame.availableCount,
+        endpointCount: eventData.agame.endpointCount,
+        endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, {
+          available: result.available, error: result.error || null
+        }]))
+      },
       allianceAnalysis
     });
   } catch (error) {
