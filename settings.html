@@ -42,12 +42,16 @@
         <label>FIRST API authorization token (optional)
           <input id="first-token" type="password" autocomplete="off" spellcheck="false" />
         </label>
+        <label>Event key for provider tests
+          <input id="test-event-key" type="text" value="2026orore" maxlength="12" spellcheck="false" />
+        </label>
         <label>Jev model
           <input id="jev-model" type="text" value="jev-latest" maxlength="80" spellcheck="false" />
         </label>
         <div class="settings-actions">
           <button type="submit">Save for this session</button>
           <button id="test-tba" type="button" class="button-secondary">Test TBA connection</button>
+          <button id="test-first" type="button" class="button-secondary">Test FIRST connection</button>
           <button id="clear-settings" type="button" class="button-danger">Clear saved credentials</button>
         </div>
       </form>
