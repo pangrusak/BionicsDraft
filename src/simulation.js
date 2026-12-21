@@ -342,6 +342,98 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+
+const sweepButton = document.querySelector("#run-sweep");
+const sweepInput = document.querySelector("#simulation-sweep-cutoffs");
+const sweepResults = document.querySelector("#sweep-results");
+const sweepTable = document.querySelector("#sweep-table");
+
+function spearmanCorrelation(ranked, heldOutStats) {
+  const future = new Map(heldOutStats.filter((item) => item.matches > 0).map((item) => [item.team, item]));
+  const rows = ranked.filter((item) => future.has(item.team));
+  if (rows.length < 3) return null;
+  const byOutcome = rows.slice().sort((a, b) => future.get(b.team).averageDiff - future.get(a.team).averageDiff);
+  const outcomeRanks = new Map(byOutcome.map((item, index) => [item.team, index + 1]));
+  const n = rows.length;
+  const squared = rows.reduce((sum, item, index) => {
+    const difference = (index + 1) - outcomeRanks.get(item.team);
+    return sum + difference * difference;
+  }, 0);
+  return 1 - (6 * squared) / (n * (n * n - 1));
+}
+
+function summarizeTopFive(ranked, heldOutStats) {
+  const future = new Map(heldOutStats.map((item) => [item.team, item]));
+  const rows = ranked.slice(0, 5).map((item) => future.get(item.team)).filter((item) => item && item.matches);
+  const aggregate = aggregateGroup(rows);
+  return { winRate: aggregate.winRate, averageDiff: aggregate.averageDiff };
+}
+
+sweepButton.addEventListener("click", async () => {
+  const eventKey = eventInput.value.trim().toLowerCase();
+  const anchor = Number(anchorInput.value);
+  const cutoffs = [...new Set(sweepInput.value.split(",").map((value) => Number(value.trim()))
+    .filter((value) => Number.isInteger(value) && value > 0))].sort((a, b) => a - b);
+  if (!/^[0-9]{4}[a-z0-9]+$/.test(eventKey) || !Number.isInteger(anchor) || anchor < 1 || !cutoffs.length) {
+    statusNode.textContent = "Enter a valid event, anchor team, and comma-separated positive cutoff match numbers.";
+    return;
+  }
+  sweepButton.disabled = true;
+  sweepResults.hidden = true;
+  statusNode.textContent = "Running ranking-method backtests...";
+  try {
+    const response = await fetch("/api/event?event=" + encodeURIComponent(eventKey), { headers: credentialHeaders() });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Event request failed (" + response.status + ").");
+    const teams = (payload.tba?.teams || []).map((item) => Number(String(item.key || "").replace(/^frc/, "")))
+      .filter((team) => Number.isInteger(team) && team > 0);
+    if (!teams.includes(anchor)) throw new Error("Anchor team " + anchor + " was not found in " + eventKey + ".");
+    const matches = (payload.tba?.matches || []).filter((match) => qualificationNumber(match) != null && isCompleted(match));
+    const timestampField = chooseTimestampField(matches);
+    if (!timestampField) throw new Error("A consistent timestamp field is unavailable for this event.");
+    const rows = [];
+    for (const cutoff of cutoffs) {
+      const reference = matches.find((match) => qualificationNumber(match) === cutoff);
+      if (!reference) continue;
+      const boundary = timestampFrom(reference, timestampField);
+      const before = matches.filter((match) => timestampFrom(match, timestampField) <= boundary);
+      const after = matches.filter((match) => timestampFrom(match, timestampField) > boundary);
+      if (before.length < 6 || after.length < 3) continue;
+      const snapshotStats = metrics(summarize(before, teams));
+      const heldOutStats = metrics(summarize(after, teams));
+      const ratings = scheduleAdjustedRatings(before, teams);
+      const adjusted = rankTeams(snapshotStats, ratings, anchor);
+      const raw = snapshotStats.filter((item) => item.team !== anchor && item.matches > 0)
+        .slice().sort((a, b) => b.averageDiff - a.averageDiff || b.matches - a.matches);
+      for (const [method, ranking] of [["Schedule-adjusted", adjusted], ["Raw average margin", raw]]) {
+        const top = summarizeTopFive(ranking, heldOutStats);
+        rows.push({
+          cutoff, method, winRate: top.winRate, averageDiff: top.averageDiff,
+          correlation: spearmanCorrelation(ranking, heldOutStats),
+          evaluated: ranking.filter((item) => heldOutStats.some((future) => future.team === item.team && future.matches > 0)).length
+        });
+      }
+    }
+    if (!rows.length) throw new Error("No cutoff had enough completed matches both before and after it. Try earlier cutoff numbers.");
+    sweepTable.replaceChildren();
+    for (const item of rows) {
+      const row = document.createElement("tr");
+      appendCells(row, [item.cutoff, item.method,
+        item.winRate == null ? "—" : (item.winRate * 100).toFixed(1) + "%",
+        formatDiff(item.averageDiff),
+        item.correlation == null ? "—" : item.correlation.toFixed(3),
+        item.evaluated]);
+      sweepTable.append(row);
+    }
+    sweepResults.hidden = false;
+    statusNode.textContent = "Backtest complete: " + rows.length / 2 + " cutoff snapshots compared using " + timestampField + ".";
+  } catch (error) {
+    statusNode.textContent = "Backtest failed: " + error.message;
+  } finally {
+    sweepButton.disabled = false;
+  }
+});
+
 exportButton.addEventListener("click", () => {
   if (!latestReplay) return;
   const rows = [
