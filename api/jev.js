@@ -1,5 +1,5 @@
 import { fetchFirstEventData } from '../src/first-api.js';
-import { fetchAgameEventData } from '../src/agame-api.js';
+import { fetchAgameEventData, fetchAgameTeamContext } from '../src/agame-api.js';
 import { analyzeAlliance, summarizeObjectiveMetrics } from '../src/analysis.js';
 import {
   buildChoiceQuestion,
@@ -173,6 +173,7 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Add a TypeSafe API key in API settings or configure TYPESAFE_API_KEY on the server.' });
   }
   const tbaKey = String(req.headers['x-bionics-tba-key'] || process.env.TBA_AUTH_KEY || '').trim();
+  const agameKey = String(req.headers['x-bionics-agame-key'] || process.env.AGAME_API_KEY || '').trim();
   if (!tbaKey) {
     return res.status(503).json({ error: 'Add a TBA API key in API settings or configure TBA_AUTH_KEY on the server.' });
   }
@@ -195,7 +196,7 @@ export default async function handler(req, res) {
     const eventData = await loadAuthoritativeEventData(event, tbaKey, {
       FIRST_API_USERNAME: String(req.headers['x-bionics-first-username'] || process.env.FIRST_API_USERNAME || '').trim(),
       FIRST_API_TOKEN: String(req.headers['x-bionics-first-token'] || process.env.FIRST_API_TOKEN || '').trim()
-    }, String(req.headers['x-bionics-agame-key'] || process.env.AGAME_API_KEY || '').trim());
+    }, agameKey);
     const eventTeamNumbers = new Set(eventData.teams.map((team) => Number(team.team)));
     const scoutingProfiles = Array.isArray(req.body && req.body.scoutingProfiles)
       ? req.body.scoutingProfiles
@@ -265,7 +266,7 @@ export default async function handler(req, res) {
         ? { available: true, data: result.data }
         : { available: false, error: result.error }]))
     };
-    request.state.dataMethodology.source += ' FRC Analytics (AGame) event insights, schedule-strength estimates, event chaos, and upset summaries are supplemental context. These are event-level derived analytics, not independent robot-level measurements, and are not treated as historical cutoff-safe evidence.';
+    request.state.dataMethodology.source += ' FRC Analytics (AGame) contributes event metadata, team lists, match results, qualification rankings, alliance selections, game-specific insights, schedule strength, chaos, upsets, predictions, and webcast status where available. These sources are derived or overlapping event-level context, not independent robot-level measurements. They are excluded from historical cutoff-safe Simulation inputs unless a verified as-of-cutoff archive is available.';
     request.state.dataMethodology.firstEventsApi = {
       configured: eventData.first.configured,
       available: eventData.first.available,
@@ -288,6 +289,9 @@ export default async function handler(req, res) {
       probability: probabilities[pair.key]
     })).filter((pair) => typeof pair.probability === 'number' && Number.isFinite(pair.probability))
       .sort((a, b) => b.probability - a.probability).slice(0, 10);
+    const agameTeamContext = selected ? await fetchAgameTeamContext(
+      [anchorTeam, selected.first.team, selected.second.team], Number(event.slice(0, 4)), agameKey
+    ) : null;
     const allianceAnalysis = selected ? analyzeAlliance({
       teams: eventData.teams,
       anchorTeam,
@@ -327,6 +331,7 @@ export default async function handler(req, res) {
           available: result.available, error: result.error || null
         }]))
       },
+      agameTeamContext,
       allianceAnalysis
     });
   } catch (error) {
