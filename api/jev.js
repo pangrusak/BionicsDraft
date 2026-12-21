@@ -1,5 +1,5 @@
 import { fetchFirstEventData } from '../src/first-api.js';
-import { fetchAgameEventData, fetchAgameTeamContext } from '../src/agame-api.js';
+import { fetchAgameEventData, fetchAgameSeasonData, fetchAgameTeamContext } from '../src/agame-api.js';
 import { analyzeAlliance, summarizeObjectiveMetrics } from '../src/analysis.js';
 import {
   buildChoiceQuestion,
@@ -51,15 +51,17 @@ async function loadAuthoritativeEventData(event, tbaKey, firstCredentials, agame
     getJson(TBA_BASE + '/event/' + encodedEvent + '/teams/simple', { headers }),
     getJson(TBA_BASE + '/event/' + encodedEvent + '/matches/simple', { headers })
   ]);
-  const [first, agame] = await Promise.all([
+  const [first, agame, agameSeason] = await Promise.all([
     fetchFirstEventData(event, firstCredentials),
-    fetchAgameEventData(event, agameKey)
+    fetchAgameEventData(event, agameKey),
+    fetchAgameSeasonData(Number(event.slice(0, 4)), agameKey)
   ]);
   const teams = normalizeEventTeams(teamEvents, tbaTeams, tbaMatches, first.rankings);
   return {
     teams,
     first,
     agame,
+    agameSeason,
     tbaMatches,
     matchCalibration: summarizeMatchCalibration(statboticsMatches),
     qualificationMatchCount: tbaMatches.filter((match) => match.comp_level === 'qm').length
@@ -255,18 +257,34 @@ export default async function handler(req, res) {
         rankingRows: Array.isArray(eventData.first.rankings?.Rankings) ? eventData.first.rankings.Rankings.length
           : Array.isArray(eventData.first.rankings?.rankings) ? eventData.first.rankings.rankings.length : 0
       },
-      agameAnalytics: eventData.agame
+      agameAnalytics: {
+        configured: eventData.agame.configured,
+        available: eventData.agame.available,
+        availableCount: eventData.agame.availableCount,
+        endpointCount: eventData.agame.endpointCount,
+        endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, { available: result.available }]))
+      },
+      agameSeason: {
+        available: eventData.agameSeason.available,
+        availableCount: eventData.agameSeason.availableCount,
+        endpointCount: eventData.agameSeason.endpointCount,
+        endpoints: Object.fromEntries(Object.entries(eventData.agameSeason.endpoints).map(([name, result]) => [name, { available: result.available }]))
+      }
     });
     request.state.dataMethodology.agameAnalytics = {
       configured: eventData.agame.configured,
       available: eventData.agame.available,
       availableCount: eventData.agame.availableCount,
       endpointCount: eventData.agame.endpointCount,
-      endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, result.available
-        ? { available: true, data: result.data }
-        : { available: false, error: result.error }]))
+      endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, { available: result.available, error: result.error || null }]))
     };
-    request.state.dataMethodology.source += ' FRC Analytics (AGame) contributes event metadata, team lists, match results, qualification rankings, alliance selections, game-specific insights, schedule strength, chaos, upsets, predictions, and webcast status where available. These sources are derived or overlapping event-level context, not independent robot-level measurements. They are excluded from historical cutoff-safe Simulation inputs unless a verified as-of-cutoff archive is available.';
+    request.state.dataMethodology.agameSeason = {
+      year: eventData.agameSeason.year,
+      availableCount: eventData.agameSeason.availableCount,
+      endpointCount: eventData.agameSeason.endpointCount,
+      endpoints: Object.fromEntries(Object.entries(eventData.agameSeason.endpoints).map(([name, result]) => [name, { available: result.available, error: result.error || null }]))
+    };
+    request.state.dataMethodology.source += ' FRC Analytics (AGame) contributes event metadata, team lists, match results, qualification rankings, alliance selections, game-specific insights, schedule strength, chaos, upsets, predictions, webcast status, Nexus live status where configured, and season-wide insights. Selected-team context includes profile, summary, match statistics, OPR/DPR/CCWM, event and match history, media, honors, and regional pool points. These sources are derived or overlapping context, not independent robot-level measurements. They are excluded from historical cutoff-safe Simulation inputs unless a verified as-of-cutoff archive is available.';
     request.state.dataMethodology.firstEventsApi = {
       configured: eventData.first.configured,
       available: eventData.first.available,
@@ -333,6 +351,7 @@ export default async function handler(req, res) {
         }]))
       },
       agameTeamContext,
+      agameSeason: eventData.agameSeason,
       allianceAnalysis
     });
   } catch (error) {
