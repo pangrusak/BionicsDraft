@@ -26,6 +26,10 @@ The event page accepts the `match_subjective`, `pit_scouting`, and `match_metric
 
 Imports are matched to the selected event using `eventKey`; records for another event and records without a valid team number are skipped. Strategist notes and pit reports are passed as qualitative evidence with report and match sample counts. Objective `match_metrics` records are summarized dynamically by numeric, boolean, and categorical fields. Unsubmitted metric drafts are ignored, and missing field values are not treated as zero or failure. The importer does not currently ingest the ZIP directly, robot photos, or the `matches` schedule export.
 
+## Direct FRC Nexus integration
+
+The workbench calls the Nexus Pull API directly instead of depending on AGame's server-side Nexus configuration. It loads the active Nexus event list and, when available for the selected event, live event status and match timing, pit assignments, pit-map geometry, inspection status, event teams, and playoff alliances. Event-specific endpoint failures are isolated so a missing pit map or inspection feed does not suppress the other data. Nexus is operational context and is intentionally kept separate from the EPA/Scouting-based Jev partner ranking. Live timing estimates are not treated as authoritative for events that do not use Nexus queuing.
+
 ## Alliance analysis features
 
 After Jev selects a partner pair, the app generates four additional views:
@@ -54,6 +58,7 @@ The importer ignores records explicitly marked `submitted: false`, filters by `e
 - The Blue Alliance Read API key
 - TypeSafe API key for Jev
 - Optional FIRST Events API username and authorization token
+- Optional FRC Nexus Pull API key for live event status, queue estimates, pit maps, inspection status, team lists, and playoff alliances
 
 ## Setup
 
@@ -63,7 +68,7 @@ The importer ignores records explicitly marked `submitted: false`, filters by `e
 4. Run `npm run dev`.
 5. Run tests with `npm test`.
 
-All credentials are used only by server-side API routes. Add `FIRST_API_USERNAME` and `FIRST_API_TOKEN` to enable the optional FIRST integration. The token is the Authorization Token emailed by FIRST, not the short activation-link `vToken`. FIRST requests use HTTP Basic authentication built from `username:token`. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
+All credentials are used only by server-side API routes. Add `FIRST_API_USERNAME` and `FIRST_API_TOKEN` to enable the optional FIRST integration. Add `NEXUS_API_KEY` to enable direct FRC Nexus data, or enter a Pull key in the Settings page for the current browser session. Nexus credentials are sent only from server-side API routes using the `Nexus-Api-Key` header. Live queue/timing data is only reliable at events that use Nexus for queuing. The workbench links to FRC Nexus for attribution. The token is the Authorization Token emailed by FIRST, not the short activation-link `vToken`. FIRST requests use HTTP Basic authentication built from `username:token`. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
 
 ## Data sources
 
@@ -71,5 +76,6 @@ All credentials are used only by server-side API routes. Add `FIRST_API_USERNAME
 - [The Blue Alliance API v3](https://www.thebluealliance.com/apidocs)
 - [TypeSafe API](https://docs.typesafe.ai/)
 - [FIRST FRC Events API](https://frc-api-docs.firstinspires.org/)
+- [FRC Nexus API](https://frc.nexus/api/v1/docs)
 
 This project is powered by The Blue Alliance API and is not an official TBA application.
