@@ -1,4 +1,5 @@
 import { fetchFirstEventData } from '../src/first-api.js';
+import { fetchAgameEventData } from '../src/agame-api.js';
 
 const STATBOTICS_BASE = "https://api-statbotics.popcornpenguins.com/v3";
 const TBA_BASE = "https://www.thebluealliance.com/api/v3";
@@ -30,7 +31,8 @@ export default async function handler(req, res) {
 
   try {
     const headers = { "X-TBA-Auth-Key": tbaKey };
-    const [teamEvents, statboticsMatches, tbaTeams, tbaMatches, first] = await Promise.all([
+    const agameKey = String(req.headers['x-bionics-agame-key'] || process.env.AGAME_API_KEY || '').trim();
+    const [teamEvents, statboticsMatches, tbaTeams, tbaMatches, first, agame] = await Promise.all([
       getJson(`${STATBOTICS_BASE}/team_events?event=${encodeURIComponent(event)}&limit=1000`),
       getJson(`${STATBOTICS_BASE}/matches?event=${encodeURIComponent(event)}&limit=1000`),
       getJson(`${TBA_BASE}/event/${encodeURIComponent(event)}/teams/simple`, { headers }),
@@ -38,7 +40,8 @@ export default async function handler(req, res) {
       fetchFirstEventData(event, {
         FIRST_API_USERNAME: String(req.headers['x-bionics-first-username'] || process.env.FIRST_API_USERNAME || '').trim(),
         FIRST_API_TOKEN: String(req.headers['x-bionics-first-token'] || process.env.FIRST_API_TOKEN || '').trim()
-      })
+      }),
+      fetchAgameEventData(event, agameKey)
     ]);
 
     res.setHeader("Cache-Control", "no-store");
@@ -52,7 +55,8 @@ export default async function handler(req, res) {
         teams: tbaTeams,
         matches: tbaMatches
       },
-      first
+      first,
+      agame
     });
   } catch (error) {
     return res.status(502).json({ error: error.message });
