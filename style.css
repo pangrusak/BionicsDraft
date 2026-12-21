@@ -286,3 +286,27 @@ footer {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Historical replay */
+.simulation-page .document-heading { max-width: 900px; }
+.simulation-controls form { display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(130px, .7fr) minmax(220px, 1fr) auto; align-items: end; gap: 14px; margin: 16px 0; }
+.simulation-controls form label { min-width: 0; }
+.simulation-controls > .note { max-width: 900px; }
+.simulation-controls #simulation-status { min-height: 1.5em; color: var(--forest); font-size: .88rem; }
+.simulation-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 22px; }
+.simulation-metric { display: grid; gap: 3px; padding: 14px 15px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcfa; }
+.simulation-metric strong { color: var(--forest-deep); font-size: 1.35rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.simulation-metric span { color: var(--muted); font-size: .78rem; }
+.simulation-candidate { background: #e8f2e9 !important; }
+.simulation-candidate td:first-child { box-shadow: inset 3px 0 0 var(--green); }
+.simulation-actions { display: flex; justify-content: flex-end; margin: 8px 0 16px; }
+.simulation-method { border-left: 4px solid var(--green-mid); }
+.simulation-method p { max-width: 900px; }
+@media (max-width: 760px) {
+  .simulation-controls form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .simulation-controls form button { justify-self: start; }
+  .simulation-metrics { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .simulation-controls form { grid-template-columns: 1fr; }
+}
