@@ -379,10 +379,15 @@ function renderJev(payload) {
       + (usage.request_count || payload.selectionRounds) + " TypeSafe request(s)."
     : " Token usage was not included in the TypeSafe response.";
   console.info("[BionicsDraft] Jev token usage:", usage || "not provided");
+  const agame = payload.agameAnalytics;
+  const agameSummary = agame
+    ? " AGame analytics: " + (agame.availableCount || 0) + "/" + (agame.endpointCount || 0)
+      + " sources available (insights, schedule strength, chaos, upsets)."
+    : " AGame analytics unavailable.";
   jevStatusNode.textContent = "Evaluated " + payload.candidateCount + " non-dominated pairs from "
     + payload.totalPairCount + " possible combinations; removed " + payload.dominatedPairCount
     + " dominated pairs. Jev evaluated " + payload.evaluatedCount + " finalists with "
-    + payload.model + " (" + payload.selectionRounds + " round(s))." + usageSummary + calibration;
+    + payload.model + " (" + payload.selectionRounds + " round(s))." + usageSummary + calibration + agameSummary;
 }
 
 function renderAllianceAnalysis(analysis) {
@@ -620,10 +625,7 @@ form.addEventListener("submit", async (event) => {
     const firstStatus = payload.first?.available
       ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
       : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
-    const agameStatus = payload.agame?.available
-      ? ` AGame analytics loaded ${payload.agame.availableCount}/${payload.agame.endpointCount} endpoints.`
-      : payload.agame?.configured ? " AGame key supplied, but its event endpoints were unavailable." : " AGame analytics not connected.";
-    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus + agameStatus;
+    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
     await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
