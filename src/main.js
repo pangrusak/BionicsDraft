@@ -312,6 +312,89 @@ function savePairToDraftBoard(pair, eventKey, anchorTeam) {
 }
 
 
+function renderNexusPitMap(mapData) {
+  const container = document.querySelector("#nexus-pit-map");
+  if (!container) return;
+  container.replaceChildren();
+  if (!mapData?.size?.x || !mapData?.size?.y || !mapData.pits) {
+    container.textContent = "No pit map is published for this event.";
+    return;
+  }
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + mapData.size.x + " " + mapData.size.y);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Nexus event pit map");
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("height", "auto");
+  svg.style.maxWidth = "900px";
+  svg.style.background = "#f5f7f3";
+  svg.style.border = "1px solid #d9e2da";
+  svg.style.borderRadius = "6px";
+  const addRect = (item, fill, stroke) => {
+    if (!item?.position || !item?.size) return;
+    const rect = document.createElementNS(ns, "rect");
+    rect.setAttribute("x", item.position.x);
+    rect.setAttribute("y", item.position.y);
+    rect.setAttribute("width", item.size.x);
+    rect.setAttribute("height", item.size.y);
+    rect.setAttribute("fill", fill);
+    rect.setAttribute("stroke", stroke);
+    rect.setAttribute("stroke-width", "3");
+    svg.append(rect);
+  };
+  for (const wall of Object.values(mapData.walls || {})) addRect(wall, "#d5d9d5", "#89948c");
+  for (const area of Object.values(mapData.areas || {})) {
+    addRect(area, "#e8f0e9", "#8ca895");
+    if (area.position && area.size && area.label) {
+      const label = document.createElementNS(ns, "text");
+      label.setAttribute("x", area.position.x + area.size.x / 2);
+      label.setAttribute("y", area.position.y + area.size.y / 2);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("font-size", "18");
+      label.setAttribute("fill", "#173c30");
+      label.textContent = area.label;
+      svg.append(label);
+    }
+  }
+  for (const [pitName, pit] of Object.entries(mapData.pits)) {
+    addRect(pit, "#ffffff", "#286348");
+    if (pit.position && pit.size) {
+      const label = document.createElementNS(ns, "text");
+      label.setAttribute("x", pit.position.x + pit.size.x / 2);
+      label.setAttribute("y", pit.position.y + pit.size.y / 2 - 4);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("font-size", "18");
+      label.setAttribute("font-weight", "700");
+      label.setAttribute("fill", "#173c30");
+      label.textContent = pitName;
+      svg.append(label);
+      if (pit.team) {
+        const team = document.createElementNS(ns, "text");
+        team.setAttribute("x", pit.position.x + pit.size.x / 2);
+        team.setAttribute("y", pit.position.y + pit.size.y / 2 + 19);
+        team.setAttribute("text-anchor", "middle");
+        team.setAttribute("font-size", "14");
+        team.setAttribute("fill", "#35483c");
+        team.textContent = String(pit.team);
+        svg.append(team);
+      }
+    }
+  }
+  for (const labelData of Object.values(mapData.labels || {})) {
+    if (!labelData.position || !labelData.label) continue;
+    const label = document.createElementNS(ns, "text");
+    label.setAttribute("x", labelData.position.x);
+    label.setAttribute("y", labelData.position.y);
+    label.setAttribute("font-size", "22");
+    label.setAttribute("font-weight", "700");
+    label.setAttribute("fill", "#173c30");
+    label.textContent = labelData.label;
+    svg.append(label);
+  }
+  container.append(svg);
+}
+
 async function loadNexusContext(eventKey) {
   const section = document.querySelector("#nexus-context");
   const status = document.querySelector("#nexus-status");
@@ -320,7 +403,8 @@ async function loadNexusContext(eventKey) {
   const teamsNode = document.querySelector("#nexus-teams");
   const alliancesNode = document.querySelector("#nexus-alliances");
   const payloadNode = document.querySelector("#nexus-payloads");
-  if (!section || !status || !liveNode || !matchesNode || !teamsNode || !alliancesNode || !payloadNode) return;
+  const noticesNode = document.querySelector("#nexus-notices");
+  if (!section || !status || !liveNode || !matchesNode || !teamsNode || !alliancesNode || !payloadNode || !noticesNode) return;
   section.hidden = false;
   status.textContent = "Loading Nexus live event, pit, inspection, and alliance data...";
   liveNode.replaceChildren();
@@ -328,6 +412,7 @@ async function loadNexusContext(eventKey) {
   teamsNode.replaceChildren();
   alliancesNode.replaceChildren();
   payloadNode.replaceChildren();
+  noticesNode.replaceChildren();
   try {
     const response = await fetch("/api/nexus?event=" + encodeURIComponent(eventKey), {
       headers: credentialHeaders()
@@ -357,6 +442,15 @@ async function loadNexusContext(eventKey) {
       row.append(label,state,teams,timing);
       matchesNode.append(row);
     }
+    renderNexusPitMap(endpoints.map?.data);
+    for (const [kind, items] of [["Announcement", live.announcements || []], ["Parts request", live.partsRequests || []]]) {
+      for (const item of items) {
+        const notice = document.createElement("p");
+        notice.textContent = kind + ": " + (item.title || item.message || item.description || JSON.stringify(item));
+        noticesNode.append(notice);
+      }
+    }
+    if (!noticesNode.childElementCount) noticesNode.textContent = "No current announcements or parts requests.";
     const pits = endpoints.pits?.data || {};
     const inspection = endpoints.inspection?.data || {};
     const teams = Array.isArray(endpoints.teams?.data) ? endpoints.teams.data : [];
