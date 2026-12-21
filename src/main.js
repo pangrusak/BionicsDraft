@@ -819,6 +819,11 @@ exportButton.addEventListener("click", () => {
     totalPairCount: lastEvaluation.payload.totalPairCount ?? null,
     dominatedPairCount: lastEvaluation.payload.dominatedPairCount ?? null,
     matchCalibration: lastEvaluation.payload.matchCalibration || null,
+    agame: {
+      event: lastEvaluation.payload.agameAnalytics || null,
+      season: lastEvaluation.payload.agameSeason || null,
+      selectedTeamContext: lastEvaluation.payload.agameTeamContext || null
+    },
     allianceAnalysis: lastEvaluation.payload.allianceAnalysis || null,
     scoutingProfiles,
     usage: lastEvaluation.payload.usage || null,
