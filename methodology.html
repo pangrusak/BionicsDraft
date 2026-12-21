@@ -47,19 +47,25 @@
       </section>
 
       <section>
-        <h2>4. Scouting evidence</h2>
+        <h2>4. FRC Nexus live event data</h2>
+        <p>When a Nexus Pull API key is configured, BionicsDraft requests the live event snapshot, active Nexus event list, pit assignments, pit map, inspection status, attending teams, and playoff alliances directly from FRC Nexus. This avoids depending on AGame's server operator to configure a separate Nexus credential.</p>
+        <p>Nexus live queuing and timing are only reliable at events that use Nexus to manage queuing. Estimated timestamps can change between requests. Nexus data is operational event context, not robot-performance evidence, and is displayed separately rather than mixed into Jev's EPA-based partner ranking. Data is attributed to <a href="https://frc.nexus/" target="_blank" rel="noreferrer">FRC Nexus</a>.</p>
+      </section>
+
+      <section>
+        <h2>5. Scouting evidence</h2>
         <p>Imported Bionic Scouting records can add pit observations, subjective match notes, and objective match metrics. Records are filtered to the selected event. Numeric summaries use only records that contain the field being measured.</p>
         <p>A missing report is unknown, not a zero and not evidence of failure. Scout disagreement is surfaced rather than silently averaged away.</p>
       </section>
 
       <section>
-        <h2>5. Reliability limitations</h2>
+        <h2>6. Reliability limitations</h2>
         <p>The reliability panel looks for explicit positive and issue language in scouting notes and displays available consistency proxies. It does not calculate a verified robot failure rate. EPA variation is not a direct measure of mechanical reliability.</p>
         <p>Team-level match scores are alliance-level results. They cannot establish which individual robot caused a score, missed a cycle, or experienced a failure. Use direct match observations and pit scouting to validate concerns.</p>
       </section>
 
       <section>
-        <h2>6. Draft board and privacy</h2>
+        <h2>7. Draft board and privacy</h2>
         <p>The draft board is stored in this browser's local storage. It is not sent to Jev and is not included in the analysis report export. Use the board backup controls to move it between browsers or computers.</p>
         <p>Analysis report exports may include scout notes and should be treated as team-confidential. API credentials are managed separately in session storage on the Settings page.</p>
       </section>
