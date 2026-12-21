@@ -83,3 +83,22 @@ footer {
 .settings-card input { width: min(100%, 520px); box-sizing: border-box; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .settings-status { min-height: 1.5em; }
+
+.draft-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin: 12px 0;
+}
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid #999;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.file-button input { max-width: 230px; padding: 0; }
+.warning { color: #9a3412; font-weight: 600; }
