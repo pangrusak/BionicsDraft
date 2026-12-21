@@ -116,7 +116,7 @@ function getRecord(teamEvent) {
   return `${wins}-${losses}-${ties}`;
 }
 
-function normalizeTeam(teamEvent, tbaTeam = null) {
+function normalizeTeam(teamEvent, tbaTeam = null, firstRanking = null) {
   const breakdown = teamEvent.epa?.breakdown ?? {};
   const qual = teamEvent.record?.qual ?? {};
   return {
@@ -127,7 +127,15 @@ function normalizeTeam(teamEvent, tbaTeam = null) {
     teleop: number(breakdown.teleop_points),
     endgame: number(breakdown.endgame_points),
     rank: qual.rank ?? teamEvent.rank ?? null,
-    record: getRecord(teamEvent)
+    record: getRecord(teamEvent),
+    firstRank: firstRanking?.rank ?? firstRanking?.Rank ?? null,
+    firstRecord: (() => {
+      const record = firstRanking?.record ?? firstRanking?.Record ?? firstRanking ?? {};
+      const wins = record.wins ?? record.Wins;
+      const losses = record.losses ?? record.Losses;
+      const ties = record.ties ?? record.Ties;
+      return wins == null || losses == null || ties == null ? null : `${wins}-${losses}-${ties}`;
+    })()
   };
 }
 
@@ -136,7 +144,8 @@ function renderTeams(teams) {
   for (const team of [...teams].sort((a, b) => a.team - b.team)) {
     const row = document.createElement("tr");
     const values = [team.team, team.name || "—", fixed(team.total), fixed(team.auto),
-      fixed(team.teleop), fixed(team.endgame), team.rank ?? "—", team.record ?? "—"];
+      fixed(team.teleop), fixed(team.endgame), team.rank ?? "—", team.record ?? "—",
+      team.firstRank ?? "—", team.firstRecord ?? "—"];
     for (const value of values) {
       const cell = document.createElement("td");
       cell.textContent = value;
@@ -594,14 +603,22 @@ form.addEventListener("submit", async (event) => {
     const tbaTeams = new Map((payload.tba.teams ?? []).map((team) => [
       number(String(team.key ?? "").replace("frc", "")), team
     ]));
+    const firstRankingRows = payload.first?.rankings?.Rankings
+      ?? payload.first?.rankings?.rankings ?? payload.first?.rankings?.data ?? [];
+    const firstRankings = new Map((Array.isArray(firstRankingRows) ? firstRankingRows : []).map((item) => [
+      number(item.teamNumber ?? item.TeamNumber ?? item.team ?? item.team_number), item
+    ]));
     const teams = (payload.statbotics.teamEvents ?? []).map((item) =>
-      normalizeTeam(item, tbaTeams.get(number(item.team)))
+      normalizeTeam(item, tbaTeams.get(number(item.team)), firstRankings.get(number(item.team)))
     );
     if (!teams.length) throw new Error("Statbotics returned no team data for this event.");
 
     renderTeams(teams);
     renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
-    const firstStatus = payload.first?.available ? " FIRST Events data loaded." : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
+    const firstRankingCount = firstRankingRows.length;
+    const firstStatus = payload.first?.available
+      ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
+      : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
     statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
     await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
