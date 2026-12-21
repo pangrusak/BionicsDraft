@@ -25,7 +25,7 @@ test('uses FIRST Basic auth and requests event teams and qualification matches',
     assert.deepEqual(result.teams, { sample: true });
     assert.deepEqual(result.matches, { sample: true });
     assert.deepEqual(result.scores, { sample: true });
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 4);
     assert.ok(calls.some((call) => call.url.includes('/2026/teams?eventCode=ORORE')));
     assert.ok(calls.some((call) => call.url.includes('/2026/matches/ORORE?tournamentLevel=Qualification')));
     assert.ok(calls.some((call) => call.url.includes('/2026/scores/ORORE/Qualification')));
