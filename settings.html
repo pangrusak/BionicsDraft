@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BionicsDraft API Settings</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/src/settings.js"></script>
+  </head>
+  <body>
+    <main class="settings-card">
+      <h1>API settings</h1>
+      <p>Connect your own API accounts. Credentials are stored in this browser tab's session storage and sent only to this BionicsDraft server over HTTPS when a request needs them.</p>
+      <p class="note">Keys are not saved to the repository or Vercel. Closing the browser tab clears these session values. Anyone with access to this browser session can still use them. Do not use a shared or public computer.</p>
+      <form id="settings-form">
+        <label>The Blue Alliance API key (required for event data)
+          <input id="tba-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste TBA Read API key" />
+        </label>
+        <label>TypeSafe API key (required for Jev)
+          <input id="typesafe-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste TypeSafe API key" />
+        </label>
+        <label>FIRST API username (optional)
+          <input id="first-username" type="text" autocomplete="off" spellcheck="false" />
+        </label>
+        <label>FIRST API authorization token (optional)
+          <input id="first-token" type="password" autocomplete="off" spellcheck="false" />
+        </label>
+        <label>Jev model
+          <input id="jev-model" type="text" value="jev-latest" maxlength="80" spellcheck="false" />
+        </label>
+        <div class="settings-actions">
+          <button type="submit">Save for this session</button>
+          <button id="test-tba" type="button">Test TBA connection</button>
+          <button id="clear-settings" type="button">Clear saved credentials</button>
+        </div>
+      </form>
+      <p id="settings-status" class="settings-status" role="status"></p>
+      <p><a href="/">← Back to BionicsDraft</a></p>
+    </main>
+  </body>
+</html>
