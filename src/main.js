@@ -310,6 +310,79 @@ function savePairToDraftBoard(pair, eventKey, anchorTeam) {
   jevStatusNode.textContent = "Saved pair " + pair.first.team + " + " + pair.second.team + " to the local draft board.";
 }
 
+function renderAgameContext(payload) {
+  const section = document.querySelector("#agame-context");
+  const eventNode = document.querySelector("#agame-event-context");
+  const teamNode = document.querySelector("#agame-team-context");
+  const comparisonNode = document.querySelector("#agame-comparisons");
+  if (!section || !eventNode || !teamNode || !comparisonNode) return;
+  eventNode.replaceChildren();
+  teamNode.replaceChildren();
+  comparisonNode.replaceChildren();
+  const analytics = payload.agameAnalytics;
+  if (!analytics) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  for (const [name, endpoint] of Object.entries(analytics.endpoints || {})) {
+    const row = document.createElement("tr");
+    const label = document.createElement("td");
+    label.textContent = name;
+    const state = document.createElement("td");
+    state.textContent = endpoint.available ? "Available" : "Unavailable";
+    const detail = document.createElement("td");
+    detail.textContent = endpoint.error || (endpoint.data == null ? "No response payload" : "Data loaded");
+    row.append(label, state, detail);
+    eventNode.append(row);
+    if (endpoint.data != null) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "View " + name + " data";
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(endpoint.data, null, 2);
+      details.append(summary, pre);
+      eventNode.parentElement.append(details);
+    }
+  }
+  const context = payload.agameTeamContext;
+  if (!context) return;
+  for (const [team, result] of Object.entries(context.teams || {})) {
+    const row = document.createElement("tr");
+    const teamCell = document.createElement("td");
+    teamCell.textContent = team;
+    const availableCell = document.createElement("td");
+    availableCell.textContent = result.availableCount + "/" + result.endpointCount;
+    const dataCell = document.createElement("td");
+    dataCell.textContent = Object.entries(result.endpoints || {})
+      .map(([name, endpoint]) => name + ": " + (endpoint.available ? "available" : "unavailable"))
+      .join("; ");
+    row.append(teamCell, availableCell, dataCell);
+    teamNode.append(row);
+    for (const [name, endpoint] of Object.entries(result.endpoints || {})) {
+      if (!endpoint.available) continue;
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Team " + team + " · " + name;
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(endpoint.data, null, 2);
+      details.append(summary, pre);
+      teamNode.parentElement.parentElement.append(details);
+    }
+  }
+  for (const [pair, result] of Object.entries(context.comparisons || {})) {
+    const row = document.createElement("tr");
+    const pairCell = document.createElement("td");
+    pairCell.textContent = pair.replace("_", " vs ");
+    const compareCell = document.createElement("td");
+    compareCell.textContent = result.comparison?.available ? "Available" : "Unavailable";
+    const historyCell = document.createElement("td");
+    historyCell.textContent = result.headToHead?.available ? "Available" : "Unavailable";
+    row.append(pairCell, compareCell, historyCell);
+    comparisonNode.append(row);
+  }
+}
+
 function renderJev(payload) {
   jevAlliancesNode.replaceChildren();
   const selected = payload.selectedPair;
@@ -379,10 +452,11 @@ function renderJev(payload) {
       + (usage.request_count || payload.selectionRounds) + " TypeSafe request(s)."
     : " Token usage was not included in the TypeSafe response.";
   console.info("[BionicsDraft] Jev token usage:", usage || "not provided");
+  renderAgameContext(payload);
   const agame = payload.agameAnalytics;
   const agameSummary = agame
     ? " AGame analytics: " + (agame.availableCount || 0) + "/" + (agame.endpointCount || 0)
-      + " sources available (insights, schedule strength, chaos, upsets)."
+      + " sources available (event, teams, matches, rankings, details, alliances, insights, schedule strength, chaos, upsets, predictions, webcast)."
     : " AGame analytics unavailable.";
   jevStatusNode.textContent = "Evaluated " + payload.candidateCount + " non-dominated pairs from "
     + payload.totalPairCount + " possible combinations; removed " + payload.dominatedPairCount
