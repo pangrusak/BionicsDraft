@@ -108,7 +108,15 @@
 
       <section>
         <h2>Local draft board</h2>
-        <p class="note">Save candidate pairs, track their status, and attach short scouting notes. This board stays in this browser's local storage and is not included in API requests or exports.</p>
+        <p class="note">Save candidate pairs, track their status, and attach short scouting notes. This board stays in this browser's local storage and is not included in Jev API requests or analysis-report exports.</p>
+        <p id="draft-board-summary" role="status">No saved partner pairs yet.</p>
+        <p id="draft-board-conflicts" class="note" role="status">No duplicate-team conflicts among pairs marked Picked.</p>
+        <div class="draft-board-actions">
+          <button id="export-draft-board" type="button">Export board backup (JSON)</button>
+          <label class="file-button">Import board backup <input id="import-draft-board" type="file" accept=".json,application/json" /></label>
+          <button id="clear-draft-board" type="button">Clear board</button>
+        </div>
+        <p id="draft-board-transfer-status" class="note" role="status">Backups let you move the board between browsers or computers.</p>
         <table>
           <thead><tr><th>Partner pair</th><th>Event / anchor</th><th>Jev probability</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
           <tbody id="draft-board"></tbody>
