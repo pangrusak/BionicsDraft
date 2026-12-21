@@ -351,7 +351,16 @@ export default async function handler(req, res) {
         }]))
       },
       agameTeamContext,
-      agameSeason: eventData.agameSeason,
+      agameSeason: {
+        configured: eventData.agameSeason.configured,
+        available: eventData.agameSeason.available,
+        availableCount: eventData.agameSeason.availableCount,
+        endpointCount: eventData.agameSeason.endpointCount,
+        endpoints: Object.fromEntries(Object.entries(eventData.agameSeason.endpoints).map(([name, result]) => [name, {
+          available: result.available, error: result.error || null,
+          data: result.available ? result.data : null
+        }]))
+      },
       allianceAnalysis
     });
   } catch (error) {
