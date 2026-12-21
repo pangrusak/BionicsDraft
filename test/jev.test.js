@@ -73,6 +73,27 @@ test('normalizes game-specific EPA, qualification records, and TBA DQ observatio
   assert.deepEqual(team.matchStats, { qualMatches: 1, dqCount: 1, surrogateCount: 0 });
 });
 
+test('adds official FIRST event rank and record as separate team evidence', () => {
+  const teamEvents = [{
+    team: 2471, year: 2026, team_name: 'Mean Machine',
+    epa: { total_points: 100, breakdown: { total_points: 100, auto_points: 30, teleop_points: 50, endgame_points: 20 } },
+    record: { qual: { wins: 8, losses: 4, ties: 0, rank: 3 } }
+  }];
+  const [team] = normalizeEventTeams(teamEvents, [], [], {
+    Rankings: [{ teamNumber: 2471, rank: 2, record: { wins: 9, losses: 3, ties: 0 }, rankingPoints: 37 }]
+  });
+  assert.deepEqual(team.firstEvent, {
+    rank: 2, wins: 9, losses: 3, ties: 0, rankingPoints: 37, matchesPlayed: null
+  });
+  const request = buildJevRequest([
+    { ...team, total: 100, auto: 30, teleop: 50, endgame: 20 },
+    makeTeam(2, 90, 20, 50, 20),
+    makeTeam(3, 80, 20, 40, 20)
+  ], 2471);
+  assert.equal(request.state.teamProfiles.find((item) => item.team === 2471).firstEvent.rank, 2);
+  assert.match(request.state.dataMethodology.source, /official FIRST event rankings/);
+});
+
 test('calibrates Statbotics predictions against completed qualification alliance scores only', () => {
   const result = summarizeMatchCalibration([
     { comp_level: 'qm', pred: { red_score: 100, blue_score: 90 }, result: { red_score: 110, blue_score: 80 } },
