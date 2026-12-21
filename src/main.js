@@ -53,7 +53,7 @@ function credentialHeaders() {
     "x-bionics-tba-key": "tbaKey",
     "x-bionics-typesafe-key": "typesafeKey",
     "x-bionics-first-username": "firstUsername",
-    "x-bionics-first-token": "firstToken"
+    "x-bionics-first-token": "firstToken",\n    "x-bionics-agame-key": "agameKey"
   };
   for (const [header, key] of Object.entries(values)) {
     const value = sessionStorage.getItem("bionicsdraft." + key);
@@ -619,7 +619,7 @@ form.addEventListener("submit", async (event) => {
     const firstStatus = payload.first?.available
       ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
       : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
-    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
+    const agameStatus = payload.agame?.available\n      ? ` AGame analytics loaded ${payload.agame.availableCount}/${payload.agame.endpointCount} endpoints.`\n      : payload.agame?.configured ? " AGame key supplied, but its event endpoints were unavailable." : " AGame analytics not connected.";\n    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus + agameStatus;
     await evaluateWithJev(eventKey, anchorNumber);
   } catch (error) {
     statusNode.textContent = `Error: ${error.message}`;
