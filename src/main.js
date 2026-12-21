@@ -315,10 +315,14 @@ function renderAgameContext(payload) {
   const eventNode = document.querySelector("#agame-event-context");
   const teamNode = document.querySelector("#agame-team-context");
   const comparisonNode = document.querySelector("#agame-comparisons");
-  if (!section || !eventNode || !teamNode || !comparisonNode) return;
+  const eventPayloads = document.querySelector("#agame-event-payloads");
+  const teamPayloads = document.querySelector("#agame-team-payloads");
+  if (!section || !eventNode || !teamNode || !comparisonNode || !eventPayloads || !teamPayloads) return;
   eventNode.replaceChildren();
   teamNode.replaceChildren();
   comparisonNode.replaceChildren();
+  eventPayloads.replaceChildren();
+  teamPayloads.replaceChildren();
   const analytics = payload.agameAnalytics;
   if (!analytics) {
     section.hidden = true;
@@ -342,7 +346,7 @@ function renderAgameContext(payload) {
       const pre = document.createElement("pre");
       pre.textContent = JSON.stringify(endpoint.data, null, 2);
       details.append(summary, pre);
-      eventNode.parentElement.append(details);
+      eventPayloads.append(details);
     }
   }
   const context = payload.agameTeamContext;
@@ -367,7 +371,7 @@ function renderAgameContext(payload) {
       const pre = document.createElement("pre");
       pre.textContent = JSON.stringify(endpoint.data, null, 2);
       details.append(summary, pre);
-      teamNode.parentElement.parentElement.append(details);
+      teamPayloads.append(details);
     }
   }
   for (const [pair, result] of Object.entries(context.comparisons || {})) {
