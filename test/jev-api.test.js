@@ -93,6 +93,10 @@ test('requires a configured TypeSafe key', async () => {
     else process.env.TYPESAFE_API_KEY = previous;
     if (previousTba === undefined) delete process.env.TBA_AUTH_KEY;
     else process.env.TBA_AUTH_KEY = previousTba;
+    if (previousFirstUsername === undefined) delete process.env.FIRST_API_USERNAME;
+    else process.env.FIRST_API_USERNAME = previousFirstUsername;
+    if (previousFirstToken === undefined) delete process.env.FIRST_API_TOKEN;
+    else process.env.FIRST_API_TOKEN = previousFirstToken;
   }
 });
 
@@ -118,9 +122,13 @@ test('rejects invalid methods and event keys', async () => {
 test('fetches authoritative event data and returns a Pareto-safe Jev recommendation', async () => {
   const previousKey = process.env.TYPESAFE_API_KEY;
   const previousTba = process.env.TBA_AUTH_KEY;
+  const previousFirstUsername = process.env.FIRST_API_USERNAME;
+  const previousFirstToken = process.env.FIRST_API_TOKEN;
   const { previousFetch, calls } = installFetchMock();
   process.env.TYPESAFE_API_KEY = 'test-key';
   process.env.TBA_AUTH_KEY = 'tba-test';
+  process.env.FIRST_API_USERNAME = 'first-test';
+  process.env.FIRST_API_TOKEN = 'first-token';
   try {
     const res = await runHandler({
       ip: '203.0.113.85',
