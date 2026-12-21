@@ -72,6 +72,21 @@
         <button id="export-report" type="button" disabled>Export analysis report (JSON)</button>
         <button id="export-shortlist-csv" type="button" disabled>Export ranked shortlist (CSV)</button>
         <p class="note">Exports the current Jev shortlist, alliance analysis, imported scouting evidence, calibration context, and limitations into a local JSON file. Scout notes are included, so treat the file as team-confidential.</p>
+        <div class="shortlist-controls">
+          <h3>Draft shortlist filters</h3>
+          <label>
+            Minimum Jev selection probability (%)
+            <input id="minimum-probability" type="number" min="0" max="100" step="0.1" value="0" />
+          </label>
+          <label>
+            Unavailable / already-picked teams
+            <input id="unavailable-teams" type="text" placeholder="e.g. 2471, 4909" />
+          </label>
+          <button id="apply-shortlist-filters" type="button">Apply filters</button>
+          <button id="reset-shortlist-filters" type="button">Reset filters</button>
+          <p id="shortlist-filter-status" class="note">All evaluated pairs are shown.</p>
+          <p class="note">Filters only change the displayed shortlist. They do not rerun Jev or change its recommendation. Enter team numbers separated by commas or spaces.</p>
+        </div>
         <table>
           <thead>
             <tr>
