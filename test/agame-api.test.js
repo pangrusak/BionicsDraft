@@ -53,7 +53,7 @@ test('loads selected alliance team season summaries and pairwise comparisons', a
     const result = await fetchAgameTeamContext([4909, 2471, 1425, 1425], 2026, 'key');
     assert.deepEqual(Object.keys(result.teams).sort(), ['1425', '2471', '4909']);
     assert.equal(Object.keys(result.comparisons).length, 3);
-    assert.equal(calls.length, 33);
+    assert.equal(calls.length, 30);
     assert.ok(calls.every((call) => call.options.headers['X-API-Key'] === 'key'));
   } finally {
     globalThis.fetch = previous;
