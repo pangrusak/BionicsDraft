@@ -29,6 +29,7 @@ test('uses FIRST Basic auth and requests event teams and qualification matches',
     assert.ok(calls.some((call) => call.url.includes('/2026/teams?eventCode=ORORE')));
     assert.ok(calls.some((call) => call.url.includes('/2026/matches/ORORE?tournamentLevel=Qualification')));
     assert.ok(calls.some((call) => call.url.includes('/2026/scores/ORORE/Qualification')));
+    assert.ok(calls.some((call) => call.url.includes('/2026/rankings/ORORE')));
     const expected = 'Basic ' + Buffer.from('pangrusak:test-token').toString('base64');
     assert.ok(calls.every((call) => call.options.headers.Authorization === expected));
   } finally {
@@ -46,7 +47,7 @@ test('keeps FIRST failures optional instead of failing the event load', async ()
     });
     assert.equal(result.configured, true);
     assert.equal(result.available, false);
-    assert.equal(result.errors.length, 3);
+    assert.equal(result.errors.length, 4);
   } finally {
     globalThis.fetch = previousFetch;
   }
