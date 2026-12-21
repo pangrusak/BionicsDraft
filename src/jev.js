@@ -15,7 +15,12 @@ function countFor(map, team) {
   return current;
 }
 
-export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = []) {
+export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = [], firstRankings = null) {
+  const rankingRows = Array.isArray(firstRankings) ? firstRankings
+    : firstRankings && (firstRankings.Rankings || firstRankings.rankings || firstRankings.data) || [];
+  const officialRankings = new Map(rankingRows.map((item) => [
+    Number(item.teamNumber ?? item.TeamNumber ?? item.team ?? item.team_number), item
+  ]).filter(([team]) => Number.isInteger(team) && team > 0));
   const names = new Map((tbaTeams || []).map((team) => [
     Number(String(team.key || '').replace(/^frc/i, '')), team.nickname || ''
   ]));
@@ -46,6 +51,8 @@ export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = []) 
     const elim = item.record && item.record.elim || {};
     const totalRecord = item.record && item.record.total || {};
     const observation = observations.get(Number(item.team));
+    const official = officialRankings.get(Number(item.team));
+    const officialRecord = official && (official.record || official.Record) || {};
     const wins = qual.wins, losses = qual.losses, ties = qual.ties;
     const record = wins == null || losses == null || ties == null ? null : [wins, losses, ties].join('-');
 
@@ -59,6 +66,14 @@ export function normalizeEventTeams(teamEvents, tbaTeams = [], tbaMatches = []) 
       endgame: numeric(breakdown.endgame_points),
       rank: numeric(qual.rank == null ? item.rank : qual.rank),
       record,
+      firstEvent: official ? {
+        rank: numeric(official.rank ?? official.Rank),
+        wins: numeric(officialRecord.wins ?? officialRecord.Wins ?? official.wins ?? official.Wins),
+        losses: numeric(officialRecord.losses ?? officialRecord.Losses ?? official.losses ?? official.Losses),
+        ties: numeric(officialRecord.ties ?? officialRecord.Ties ?? official.ties ?? official.Ties),
+        rankingPoints: numeric(official.rankingPoints ?? official.RankingPoints ?? official.rp),
+        matchesPlayed: numeric(official.matchesPlayed ?? official.MatchesPlayed ?? official.matches)
+      } : null,
       qualRecord: {
         wins: numeric(qual.wins), losses: numeric(qual.losses), ties: numeric(qual.ties),
         count: numeric(qual.count), winRate: numeric(qual.winrate),
@@ -244,7 +259,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
 
   const teamProfiles = teams.map((team) => ({
     team: team.team, year: team.year, name: team.name, total: team.total, auto: team.auto,
-    teleop: team.teleop, endgame: team.endgame, rank: team.rank,
+    teleop: team.teleop, endgame: team.endgame, rank: team.rank, firstEvent: team.firstEvent,
     qualRecord: team.qualRecord, elimRecord: team.elimRecord, totalRecord: team.totalRecord,
     epaBreakdown: team.epaBreakdown, epaStats: team.epaStats, matchStats: team.matchStats
   }));
@@ -257,12 +272,12 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       team: anchor.team, name: anchor.name,
       profile: {
         total: anchor.total, auto: anchor.auto, teleop: anchor.teleop, endgame: anchor.endgame,
-        epaBreakdown: anchor.epaBreakdown, qualRecord: anchor.qualRecord,
+        epaBreakdown: anchor.epaBreakdown, qualRecord: anchor.qualRecord, firstEvent: anchor.firstEvent,
         elimRecord: anchor.elimRecord, matchStats: anchor.matchStats
       }
     },
     dataMethodology: {
-      source: 'Statbotics event-level EPA and The Blue Alliance qualification-match participation/DQ flags.',
+      source: 'Statbotics event-level EPA, The Blue Alliance qualification-match participation/DQ flags, and official FIRST event rankings when available.',
       pairCount: allPairs.length,
       paretoCandidateCount: candidatePairs.length,
       dominatedPairCount: allPairs.length - candidatePairs.length,
@@ -291,7 +306,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       'Prioritize projected alliance scoring, then assess whether the partners improve the anchor’s below-median scoring phases.',
       'Use detailed game-specific EPA components and ranking-point EPA estimates where available.',
       'Use event-level Statbotics prediction calibration error to temper confidence in projected scores; do not turn an event-wide bias into a pair-specific advantage.',
-      'Use qualification rank, qualification record, RP rate, elimination record, match sample size, and DQ flags as supporting evidence, not as proof of robot reliability.',
+      'Use Statbotics qualification rank/record and official FIRST event rank/record as corroborating event context when available. Differences between providers should lower confidence and be checked, not silently resolved. These are supporting signals, not proof of robot reliability.',
       'Use imported Bionic Scouting pit reports and strategist notes as direct qualitative evidence. Consider the number of distinct observed matches and reports when weighing confidence.',
       'Use imported objective Bionic Scouting match metrics when available. Compare only fields present in the season-specific export, respect each metric sample count, and do not compare different seasons or reinterpret a field without its schema definition.',
       'Objective scouting counts are per-team observations and can support consistency analysis. Do not treat an unrecorded field as zero, and do not infer a mechanism failure from a low score alone.',
