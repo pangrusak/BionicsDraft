@@ -75,14 +75,14 @@ p { margin: 8px 0 12px; }
   font-weight: 760;
   letter-spacing: 0.105em;
 }
-.page-intro { padding: 38px 0 20px; }
+.page-intro { padding: 38px 24px 20px; }
 .intro-copy { max-width: 670px; margin: 12px 0 24px; color: var(--muted); font-size: 1.02rem; }
 #event-form {
   display: grid;
   grid-template-columns: minmax(110px, .7fr) minmax(190px, 1.25fr) minmax(170px, .9fr) minmax(140px, .8fr) minmax(110px, .65fr) auto;
   align-items: end;
-  gap: 12px;
-  padding: 17px;
+  gap: 15px;
+  padding: 20px;
   border: 1px solid #d8e2d8;
   border-radius: 8px;
   background: var(--paper);
@@ -276,7 +276,7 @@ footer {
 }
 @media (max-width: 480px) {
   #event-form { grid-template-columns: 1fr; }
-  .page-intro { padding-top: 28px; }
+  .page-intro { padding: 28px 14px 20px; }
   .filter-panel { align-items: stretch; }
   .filter-panel label { width: 100%; }
   .settings-card { margin: 12px auto; padding: 18px; }
