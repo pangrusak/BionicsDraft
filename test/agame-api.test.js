@@ -12,9 +12,9 @@ test('fetches the event analytics, rankings, schedule, alliance, and prediction 
   try {
     const result = await fetchAgameEventData('2026orore', 'agame-test-key');
     assert.equal(result.available, true);
-    assert.equal(result.availableCount, 15);
-    assert.equal(result.endpointCount, 15);
-    assert.equal(calls.length, 15);
+    assert.equal(result.availableCount, 16);
+    assert.equal(result.endpointCount, 16);
+    assert.equal(calls.length, 16);
     assert.ok(calls.every((call) => call.options.headers['X-API-Key'] === 'agame-test-key'));
     for (const endpoint of ['teams', 'matches', 'rankings', 'details', 'alliances', 'insights', 'schedule_strength', 'chaos', 'upsets', 'webcasts/live', 'live', 'schedule']) {
       assert.ok(calls.some((call) => call.url.endsWith('/event/2026orore/' + endpoint)));
@@ -34,7 +34,7 @@ test('isolates unavailable AGame endpoints', async () => {
     const result = await fetchAgameEventData('2026test', '');
     assert.equal(result.available, true);
     assert.equal(result.configured, false);
-    assert.equal(result.availableCount, 14);
+    assert.equal(result.availableCount, 15);
     assert.equal(result.endpoints.chaos.available, false);
     assert.match(result.endpoints.chaos.error, /503/);
   } finally {
