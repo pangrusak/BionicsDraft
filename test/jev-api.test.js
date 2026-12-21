@@ -93,10 +93,6 @@ test('requires a configured TypeSafe key', async () => {
     else process.env.TYPESAFE_API_KEY = previous;
     if (previousTba === undefined) delete process.env.TBA_AUTH_KEY;
     else process.env.TBA_AUTH_KEY = previousTba;
-    if (previousFirstUsername === undefined) delete process.env.FIRST_API_USERNAME;
-    else process.env.FIRST_API_USERNAME = previousFirstUsername;
-    if (previousFirstToken === undefined) delete process.env.FIRST_API_TOKEN;
-    else process.env.FIRST_API_TOKEN = previousFirstToken;
   }
 });
 
@@ -179,5 +175,9 @@ test('fetches authoritative event data and returns a Pareto-safe Jev recommendat
     else process.env.TYPESAFE_API_KEY = previousKey;
     if (previousTba === undefined) delete process.env.TBA_AUTH_KEY;
     else process.env.TBA_AUTH_KEY = previousTba;
+    if (previousFirstUsername === undefined) delete process.env.FIRST_API_USERNAME;
+    else process.env.FIRST_API_USERNAME = previousFirstUsername;
+    if (previousFirstToken === undefined) delete process.env.FIRST_API_TOKEN;
+    else process.env.FIRST_API_TOKEN = previousFirstToken;
   }
 });
