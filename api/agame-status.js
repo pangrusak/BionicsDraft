@@ -1,4 +1,4 @@
-import { fetchAgameEventData } from '../src/agame-api.js';
+import { fetchAgameEventData, fetchAgameSeasonData } from '../src/agame-api.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -11,7 +11,10 @@ export default async function handler(req, res) {
   }
   const key = String(req.headers['x-bionics-agame-key'] || process.env.AGAME_API_KEY || '').trim();
   if (!key) return res.status(400).json({ error: 'Configure AGAME_API_KEY in Vercel or enter an AGame API key in Settings.' });
-  const result = await fetchAgameEventData(event, key);
+  const [result, season] = await Promise.all([
+    fetchAgameEventData(event, key),
+    fetchAgameSeasonData(Number(event.slice(0, 4)), key)
+  ]);
   res.setHeader('Cache-Control', 'no-store');
   return res.status(result.available ? 200 : 502).json({
     event,
@@ -20,6 +23,14 @@ export default async function handler(req, res) {
     endpointCount: result.endpointCount,
     endpoints: Object.fromEntries(Object.entries(result.endpoints).map(([name, value]) => [name, {
       available: value.available, error: value.error || null
-    }]))
+    }])),
+    season: {
+      available: season.available,
+      availableCount: season.availableCount,
+      endpointCount: season.endpointCount,
+      endpoints: Object.fromEntries(Object.entries(season.endpoints).map(([name, value]) => [name, {
+        available: value.available, error: value.error || null
+      }]))
+    }
   });
 }
