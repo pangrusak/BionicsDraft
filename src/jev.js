@@ -284,7 +284,8 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       dominatedPairCount: allPairs.length - candidatePairs.length,
       dominanceDimensions: keys,
       dominanceRule: 'A pair is removed only when another pair is at least as strong in total, auto, teleop, and endgame EPA and strictly stronger in at least one. Detailed game components and RP estimates remain contextual evidence, not dominance dimensions.',
-      importantLimit: 'Alliance-level match scores cannot be attributed to individual robots. Do not infer robot-specific reliability, mechanism capability, defense, cycle time, or role from shared alliance scores.'
+      importantLimit: 'Alliance-level match scores cannot be attributed to individual robots. Do not infer robot-specific reliability, mechanism capability, defense, cycle time, or role from shared alliance scores.',
+      agameEventEvidence: eventContext.agameEvidence || null
     },
     eventMatchCalibration: eventContext.matchCalibration || null,
     scoutingEvidence: Array.isArray(eventContext.scoutingProfiles) ? eventContext.scoutingProfiles : [],
@@ -307,6 +308,7 @@ export function buildJevRequest(teams, anchorNumber, eventContext = {}) {
       'Prioritize projected alliance scoring, then assess whether the partners improve the anchor’s below-median scoring phases.',
       'Use detailed game-specific EPA components and ranking-point EPA estimates where available.',
       'Use event-level Statbotics prediction calibration error to temper confidence in projected scores; do not turn an event-wide bias into a pair-specific advantage.',
+      'Use AGame schedule-strength, event ranking, game-insight, chaos, and upset summaries as corroborating event context when present. Do not double-count rankings that duplicate TBA or FIRST data, do not treat event-wide summaries as robot-specific evidence, and lower confidence when providers disagree.'
       'Use Statbotics qualification rank/record and official FIRST event rank/record as corroborating event context when available. Differences between providers should lower confidence and be checked, not silently resolved. These are supporting signals, not proof of robot reliability.',
       'Use imported Bionic Scouting pit reports and strategist notes as direct qualitative evidence. Consider the number of distinct observed matches and reports when weighing confidence.',
       'Use imported objective Bionic Scouting match metrics when available. Compare only fields present in the season-specific export, respect each metric sample count, and do not compare different seasons or reinterpret a field without its schema definition.',
