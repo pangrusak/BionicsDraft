@@ -73,6 +73,7 @@ export async function fetchAgameEventData(eventKey, apiKey = '') {
     upsets: '/event/' + event + '/upsets',
     predictions: '/predict/event/' + event,
     liveWebcast: '/event/' + event + '/webcasts/live',
+    nexusEvents: '/nexus/events',
     nexusLive: '/nexus/event/' + event + '/live',
     nexusSchedule: '/nexus/event/' + event + '/schedule',
     nexusDetails: '/nexus/event/' + event + '/details'
