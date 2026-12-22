@@ -354,6 +354,8 @@ export default async function handler(req, res) {
         endpointCount: eventData.agame.endpointCount,
         endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, {
           available: result.available, error: result.error || null,
+          status: result.status || null, errorCode: result.errorCode || null,
+          blockedByCloudflare: Boolean(result.blockedByCloudflare),
           data: result.available ? result.data : null
         }]))
       },
