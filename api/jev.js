@@ -355,6 +355,8 @@ export default async function handler(req, res) {
       matchCalibration: eventData.matchCalibration,
       agameAnalytics: {
         configured: eventData.agame.configured,
+        transport: eventData.agame.transport,
+        gatewayAuthenticated: eventData.agame.gatewayAuthenticated,
         available: eventData.agame.available,
         availableCount: eventData.agame.availableCount,
         endpointCount: eventData.agame.endpointCount,
