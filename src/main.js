@@ -37,7 +37,16 @@ const DRAFT_BOARD_KEY = "bionicsdraft.draftBoard";
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const eventKey = customEventInput.value.trim() || eventSelect.value;
-  const anchorNumber = number(document.querySelector("#anchor-team").value);
+  const anchorInput = document.querySelector("#anchor-team");
+  const anchorNumber = number(anchorInput.value);
+
+  // Keep shareable event state in the URL without triggering a navigation.
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete("event");
+  nextUrl.searchParams.set("custom-event", eventKey);
+  nextUrl.searchParams.set("team", String(anchorNumber));
+  window.history.replaceState({}, "", nextUrl);
+
   if (!eventKey) {
     statusNode.textContent = "Choose an event or enter an event ID.";
     return;
@@ -1112,4 +1121,18 @@ document.querySelector("#clear-draft-board").addEventListener("click", () => {
 
 renderDraftBoard();
 initializeYears();
+
+// Restore shared event links. Custom event IDs take precedence over the
+// dropdown value, and loading starts only after the form handler is attached.
+const initialParams = new URLSearchParams(window.location.search);
+const initialEvent = (initialParams.get("custom-event") || initialParams.get("event") || "").trim();
+const initialTeam = (initialParams.get("team") || "").trim();
+if (initialEvent) customEventInput.value = initialEvent;
+if (/^[1-9][0-9]*$/.test(initialTeam)) {
+  document.querySelector("#anchor-team").value = initialTeam;
+}
 loadEvents(yearSelect.value);
+if (initialEvent) {
+  // Let the browser finish the current module initialization before submitting.
+  queueMicrotask(() => form.requestSubmit());
+}
