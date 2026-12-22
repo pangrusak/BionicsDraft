@@ -40,6 +40,12 @@ form.addEventListener("submit", async (event) => {
   const anchorInput = document.querySelector("#anchor-team");
   const anchorNumber = number(anchorInput.value);
 
+  // Keep the current values as the form reset defaults too. This prevents
+  // any reset triggered during the load flow from restoring the hard-coded
+  // team 4909 and clearing a manually entered event ID.
+  customEventInput.defaultValue = eventKey;
+  anchorInput.defaultValue = String(anchorNumber);
+
   // Keep shareable event state in the URL without triggering a navigation.
   const nextUrl = new URL(window.location.href);
   nextUrl.searchParams.delete("event");
@@ -1127,9 +1133,14 @@ initializeYears();
 const initialParams = new URLSearchParams(window.location.search);
 const initialEvent = (initialParams.get("custom-event") || initialParams.get("event") || "").trim();
 const initialTeam = (initialParams.get("team") || "").trim();
-if (initialEvent) customEventInput.value = initialEvent;
+if (initialEvent) {
+  customEventInput.value = initialEvent;
+  customEventInput.defaultValue = initialEvent;
+}
 if (/^[1-9][0-9]*$/.test(initialTeam)) {
-  document.querySelector("#anchor-team").value = initialTeam;
+  const anchorInput = document.querySelector("#anchor-team");
+  anchorInput.value = initialTeam;
+  anchorInput.defaultValue = initialTeam;
 }
 loadEvents(yearSelect.value);
 if (initialEvent) {
