@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 const UPSTREAM = 'https://frc.agameserver.org/api';
 const CACHE_TTL_MS = 60_000;
@@ -63,7 +63,7 @@ export function createGatewayServer({
     }
 
     const upstreamPath = requestUrl.pathname.slice(4) + requestUrl.search;
-    const cacheKey = upstreamPath;
+    const cacheKey = createHash('sha256').update(upstreamPath + '\\0' + (incomingKey || apiKey)).digest('hex');
     const cached = cache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
       return send(res, cached.status, cached.body, { 'x-agame-gateway-cache': 'HIT' });
