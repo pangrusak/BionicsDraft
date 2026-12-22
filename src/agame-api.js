@@ -122,7 +122,7 @@ export async function fetchAgameEventData(eventKey, apiKey = '') {
     nexusDetails: '/nexus/event/' + event + '/details'
   };
   const result = await fetchEndpoints(paths, apiKey);
-  return { configured: Boolean(apiKey || process.env.AGAME_API_KEY), transport: getTransportConfig().mode, gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN), ...result };
+  return { configured: Boolean(apiKey || process.env.AGAME_API_KEY), transport: process.env.AGAME_API_BASE_URL ? 'approved-gateway' : 'direct', gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN), ...result };
 }
 
 export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
@@ -161,7 +161,7 @@ export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
   const comparisons = Object.fromEntries(comparisonRows);
   return {
     configured: Boolean(apiKey || process.env.AGAME_API_KEY),
-    transport: getTransportConfig().mode,
+    transport: process.env.AGAME_API_BASE_URL ? 'approved-gateway' : 'direct',
     gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN),
     teams: Object.fromEntries(teamResults),
     comparisons
