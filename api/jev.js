@@ -266,12 +266,16 @@ export default async function handler(req, res) {
       },
       agameAnalytics: {
         configured: eventData.agame.configured,
+        transport: eventData.agame.transport,
+        gatewayAuthenticated: eventData.agame.gatewayAuthenticated,
         available: eventData.agame.available,
         availableCount: eventData.agame.availableCount,
         endpointCount: eventData.agame.endpointCount,
         endpoints: Object.fromEntries(Object.entries(eventData.agame.endpoints).map(([name, result]) => [name, { available: result.available }]))
       },
       agameSeason: {
+        transport: eventData.agameSeason.transport,
+        gatewayAuthenticated: eventData.agameSeason.gatewayAuthenticated,
         available: eventData.agameSeason.available,
         availableCount: eventData.agameSeason.availableCount,
         endpointCount: eventData.agameSeason.endpointCount,
@@ -280,6 +284,8 @@ export default async function handler(req, res) {
     });
     request.state.dataMethodology.agameAnalytics = {
       configured: eventData.agame.configured,
+      transport: eventData.agame.transport,
+      gatewayAuthenticated: eventData.agame.gatewayAuthenticated,
       available: eventData.agame.available,
       availableCount: eventData.agame.availableCount,
       endpointCount: eventData.agame.endpointCount,
@@ -362,6 +368,8 @@ export default async function handler(req, res) {
       agameTeamContext,
       agameSeason: {
         configured: eventData.agameSeason.configured,
+        transport: eventData.agameSeason.transport,
+        gatewayAuthenticated: eventData.agameSeason.gatewayAuthenticated,
         available: eventData.agameSeason.available,
         availableCount: eventData.agameSeason.availableCount,
         endpointCount: eventData.agameSeason.endpointCount,
