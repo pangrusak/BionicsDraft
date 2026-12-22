@@ -78,3 +78,22 @@ test('loads AGame season intelligence and regional pool data', async () => {
     globalThis.fetch = previous;
   }
 });
+
+test('identifies Cloudflare browser challenges without exposing challenge HTML', async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => new Response(
+    '<!doctype html><html><head><title>Just a moment...</title></head><body>cf-chl-123 challenge-platform</body></html>',
+    { status: 403, headers: { 'content-type': 'text/html' } }
+  );
+  try {
+    const result = await fetchAgameEventData('2026challenge', '');
+    assert.equal(result.available, false);
+    assert.equal(result.endpoints.event.blockedByCloudflare, true);
+    assert.equal(result.endpoints.event.status, 403);
+    assert.equal(result.endpoints.event.errorCode, 'CLOUDFLARE_CHALLENGE');
+    assert.match(result.endpoints.event.error, /administrator must allow server-to-server requests/);
+    assert.doesNotMatch(result.endpoints.event.error, /cf-chl-123|doctype/i);
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
