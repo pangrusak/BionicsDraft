@@ -97,3 +97,44 @@ test('identifies Cloudflare browser challenges without exposing challenge HTML',
     globalThis.fetch = previous;
   }
 });
+
+
+test('routes requests through an HTTPS approved gateway with server-side credentials', async () => {
+  const previousFetch = globalThis.fetch;
+  const previousBase = process.env.AGAME_API_BASE_URL;
+  const previousToken = process.env.AGAME_GATEWAY_TOKEN;
+  const previousKey = process.env.AGAME_API_KEY;
+  const calls = [];
+  process.env.AGAME_API_BASE_URL = 'https://gateway.example.test/agame/api/';
+  process.env.AGAME_GATEWAY_TOKEN = 'gateway-secret-test';
+  process.env.AGAME_API_KEY = 'server-api-key-test';
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), headers: options.headers });
+    return new Response(JSON.stringify({ gateway: true }), { status: 200 });
+  };
+  try {
+    const result = await fetchAgameEventData('2026gatewaytest', '');
+    assert.equal(result.transport, 'approved-gateway');
+    assert.equal(result.gatewayAuthenticated, true);
+    assert.ok(calls.every((call) => call.url.startsWith('https://gateway.example.test/agame/api/')));
+    assert.ok(calls.every((call) => call.headers.Authorization === 'Bearer gateway-secret-test'));
+    assert.ok(calls.every((call) => call.headers['X-API-Key'] === 'server-api-key-test'));
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousBase === undefined) delete process.env.AGAME_API_BASE_URL; else process.env.AGAME_API_BASE_URL = previousBase;
+    if (previousToken === undefined) delete process.env.AGAME_GATEWAY_TOKEN; else process.env.AGAME_GATEWAY_TOKEN = previousToken;
+    if (previousKey === undefined) delete process.env.AGAME_API_KEY; else process.env.AGAME_API_KEY = previousKey;
+  }
+});
+
+test('rejects insecure or credential-bearing gateway URLs', async () => {
+  const previousBase = process.env.AGAME_API_BASE_URL;
+  process.env.AGAME_API_BASE_URL = 'http://untrusted.example.test/api';
+  try {
+    const result = await fetchAgameEventData('2026insecuretest', '');
+    assert.equal(result.endpoints.event.available, false);
+    assert.match(result.endpoints.event.error, /must use HTTPS/);
+  } finally {
+    if (previousBase === undefined) delete process.env.AGAME_API_BASE_URL; else process.env.AGAME_API_BASE_URL = previousBase;
+  }
+});
