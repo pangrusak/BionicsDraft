@@ -578,7 +578,8 @@ function renderAgameContext(payload) {
   const teamPayloads = document.querySelector("#agame-team-payloads");
   const seasonNode = document.querySelector("#agame-season-context");
   const seasonPayloads = document.querySelector("#agame-season-payloads");
-  if (!section || !eventNode || !teamNode || !comparisonNode || !eventPayloads || !teamPayloads || !seasonNode || !seasonPayloads) return;
+  const serviceNotice = document.querySelector("#agame-service-notice");
+  if (!section || !eventNode || !teamNode || !comparisonNode || !eventPayloads || !teamPayloads || !seasonNode || !seasonPayloads || !serviceNotice) return;
   eventNode.replaceChildren();
   teamNode.replaceChildren();
   comparisonNode.replaceChildren();
@@ -592,6 +593,23 @@ function renderAgameContext(payload) {
     return;
   }
   section.hidden = false;
+  const endpointResults = [
+    ...Object.values(analytics.endpoints || {}),
+    ...Object.values(payload.agameSeason?.endpoints || {}),
+    ...Object.values(payload.agameTeamContext?.teams || {}).flatMap((team) => Object.values(team.endpoints || {})),
+    ...Object.values(payload.agameTeamContext?.comparisons || {}).flatMap((pair) => [pair.comparison, pair.headToHead])
+  ].filter(Boolean);
+  const challengeCount = endpointResults.filter((endpoint) => endpoint.blockedByCloudflare).length;
+  if (challengeCount) {
+    serviceNotice.hidden = false;
+    serviceNotice.textContent = "AGame is blocking server requests with a Cloudflare browser challenge (HTTP 403). " +
+      challengeCount + " endpoint requests were challenged. This is an AGame-side security setting, not an invalid BionicsDraft key. " +
+      "The AGame administrator needs to exempt /api/* from browser challenges or provide an approved server-to-server access method. " +
+      "Other data providers continue to work normally.";
+  } else {
+    serviceNotice.hidden = true;
+    serviceNotice.textContent = "";
+  }
   for (const [name, endpoint] of Object.entries(analytics.endpoints || {})) {
     const row = document.createElement("tr");
     const label = document.createElement("td");
