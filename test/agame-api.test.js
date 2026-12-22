@@ -87,7 +87,7 @@ test('identifies Cloudflare browser challenges without exposing challenge HTML',
   );
   try {
     const result = await fetchAgameEventData('2026challenge', '');
-    assert.equal(result.available, false);
+    assert.equal(result.endpoints.event.available, false);
     assert.equal(result.endpoints.event.blockedByCloudflare, true);
     assert.equal(result.endpoints.event.status, 403);
     assert.equal(result.endpoints.event.errorCode, 'CLOUDFLARE_CHALLENGE');
