@@ -602,13 +602,15 @@ function renderAgameContext(payload) {
   const challengeCount = endpointResults.filter((endpoint) => endpoint.blockedByCloudflare).length;
   if (challengeCount) {
     serviceNotice.hidden = false;
-    serviceNotice.textContent = "AGame is blocking server requests with a Cloudflare browser challenge (HTTP 403). " +
+    serviceNotice.textContent = "AGame route: " + (analytics.transport === "approved-gateway" ? "approved gateway" : "direct API") + ". " +
+      "AGame is blocking server requests with a Cloudflare browser challenge (HTTP 403). " +
       challengeCount + " endpoint requests were challenged. This is an AGame-side security setting, not an invalid BionicsDraft key. " +
       "The AGame administrator needs to exempt /api/* from browser challenges or provide an approved server-to-server access method. " +
       "Other data providers continue to work normally.";
   } else {
     serviceNotice.hidden = true;
-    serviceNotice.textContent = "";
+    serviceNotice.textContent = "AGame route: " + (analytics.transport === "approved-gateway" ? "approved gateway" : "direct API") +
+      (analytics.gatewayAuthenticated ? " (gateway authentication configured)." : ".");
   }
   for (const [name, endpoint] of Object.entries(analytics.endpoints || {})) {
     const row = document.createElement("tr");
