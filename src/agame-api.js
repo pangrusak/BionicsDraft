@@ -3,7 +3,8 @@ const CACHE_TTL = 5 * 60 * 1000;
 
 function getTransportConfig() {
   const configuredBase = String(process.env.AGAME_API_BASE_URL || '').trim();
-  const base = (configuredBase || DEFAULT_BASE).replace(/\\/+$/, '');
+  let base = configuredBase || DEFAULT_BASE;
+  while (base.endsWith('/')) base = base.slice(0, -1);
   let parsed;
   try {
     parsed = new URL(base);
