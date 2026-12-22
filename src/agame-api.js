@@ -1,11 +1,37 @@
-const BASE = 'https://frc.agameserver.org/api';
+const DEFAULT_BASE = 'https://frc.agameserver.org/api';
 const CACHE_TTL = 5 * 60 * 1000;
+
+function getTransportConfig() {
+  const configuredBase = String(process.env.AGAME_API_BASE_URL || '').trim();
+  const base = (configuredBase || DEFAULT_BASE).replace(/\\/+$/, '');
+  let parsed;
+  try {
+    parsed = new URL(base);
+  } catch {
+    throw new Error('AGAME_API_BASE_URL must be a valid HTTPS URL.');
+  }
+  if (parsed.protocol !== 'https:' && !(process.env.NODE_ENV !== 'production' && parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+    throw new Error('AGAME_API_BASE_URL must use HTTPS.');
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('AGAME_API_BASE_URL cannot contain credentials, query parameters, or a fragment.');
+  }
+  return {
+    base,
+    mode: configuredBase ? 'approved-gateway' : 'direct',
+    gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN)
+  };
+}
 const cache = new Map();
 
 async function getJson(path, apiKey) {
+  const transport = getTransportConfig();
   const headers = { Accept: 'application/json' };
-  if (apiKey) headers['X-API-Key'] = apiKey;
-  const response = await fetch(BASE + path, {
+  const effectiveApiKey = apiKey || String(process.env.AGAME_API_KEY || '').trim();
+  const gatewayToken = String(process.env.AGAME_GATEWAY_TOKEN || '').trim();
+  if (effectiveApiKey) headers['X-API-Key'] = effectiveApiKey;
+  if (gatewayToken) headers.Authorization = 'Bearer ' + gatewayToken;
+  const response = await fetch(transport.base + path, {
     headers,
     signal: AbortSignal.timeout(12000)
   });
@@ -95,7 +121,7 @@ export async function fetchAgameEventData(eventKey, apiKey = '') {
     nexusDetails: '/nexus/event/' + event + '/details'
   };
   const result = await fetchEndpoints(paths, apiKey);
-  return { configured: Boolean(apiKey), ...result };
+  return { configured: Boolean(apiKey || process.env.AGAME_API_KEY), transport: getTransportConfig().mode, gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN), ...result };
 }
 
 export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
@@ -133,7 +159,9 @@ export async function fetchAgameTeamContext(teamNumbers, year, apiKey = '') {
   }));
   const comparisons = Object.fromEntries(comparisonRows);
   return {
-    configured: Boolean(apiKey),
+    configured: Boolean(apiKey || process.env.AGAME_API_KEY),
+    transport: getTransportConfig().mode,
+    gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN),
     teams: Object.fromEntries(teamResults),
     comparisons
   };
@@ -152,5 +180,5 @@ export async function fetchAgameSeasonData(year, apiKey = '') {
     topTeamsCopr: '/insights/top_teams_copr/' + season
   };
   const result = await fetchEndpoints(paths, apiKey);
-  return { configured: Boolean(apiKey), year: Number(year), ...result };
+  return { configured: Boolean(apiKey || process.env.AGAME_API_KEY), year: Number(year), transport: getTransportConfig().mode, gatewayAuthenticated: Boolean(process.env.AGAME_GATEWAY_TOKEN), ...result };
 }
