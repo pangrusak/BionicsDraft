@@ -11,7 +11,17 @@ async function getJson(path, apiKey) {
   });
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error('AGame ' + response.status + ': ' + detail.slice(0, 180));
+    const cloudflareChallenge = response.status === 403 && (
+      response.headers.get('cf-mitigated') === 'challenge' ||
+      /Just a moment|cf-chl-|challenge-platform|Attention Required! \| Cloudflare/i.test(detail)
+    );
+    const error = new Error(cloudflareChallenge
+      ? 'Cloudflare browser challenge (HTTP 403). AGame returned a verification page instead of API data; its administrator must allow server-to-server requests to /api/*.'
+      : 'AGame HTTP ' + response.status + (response.headers.get('content-type')?.includes('text/html') ? ': HTML response instead of JSON.' : ': request failed.'));
+    error.status = response.status;
+    error.code = cloudflareChallenge ? 'CLOUDFLARE_CHALLENGE' : 'AGAME_HTTP_ERROR';
+    error.blockedByCloudflare = cloudflareChallenge;
+    throw error;
   }
   return response.json();
 }
@@ -45,7 +55,13 @@ async function fetchEndpoints(paths, apiKey) {
     try {
       return [name, { available: true, data: await cachedJson(path, apiKey) }];
     } catch (error) {
-      return [name, { available: false, error: String(error.message || error).slice(0, 240) }];
+      return [name, {
+        available: false,
+        error: String(error.message || error).slice(0, 240),
+        status: Number.isInteger(error.status) ? error.status : null,
+        errorCode: error.code || 'AGAME_REQUEST_FAILED',
+        blockedByCloudflare: Boolean(error.blockedByCloudflare)
+      }];
     }
   }));
   const endpoints = Object.fromEntries(entries);
