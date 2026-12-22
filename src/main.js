@@ -33,6 +33,62 @@ const exportCsvButton = document.querySelector("#export-shortlist-csv");
 const draftBoardNode = document.querySelector("#draft-board");
 const DRAFT_BOARD_KEY = "bionicsdraft.draftBoard";
 
+// Register the primary form handler before optional UI initialization can fail.
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const eventKey = customEventInput.value.trim() || eventSelect.value;
+  const anchorNumber = number(document.querySelector("#anchor-team").value);
+  if (!eventKey) {
+    statusNode.textContent = "Choose an event or enter an event ID.";
+    return;
+  }
+
+  lastEvaluation = null;
+  exportButton.disabled = true;
+  exportCsvButton.disabled = true;
+  statusNode.textContent = "Loading event data...";
+  teamsNode.replaceChildren();
+  alliancesNode.replaceChildren();
+  summaryNode.textContent = "Loading...";
+  jevStatusNode.textContent = "Waiting for event data.";
+  jevSummaryNode.textContent = "No Jev evaluation yet.";
+  jevAlliancesNode.replaceChildren();
+  renderAllianceAnalysis(null);
+
+  try {
+    const response = await fetch(`/api/event?event=${encodeURIComponent(eventKey)}`, { headers: credentialHeaders() });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
+
+    const tbaTeams = new Map((payload.tba.teams ?? []).map((team) => [
+      number(String(team.key ?? "").replace("frc", "")), team
+    ]));
+    const firstRankingRows = payload.first?.rankings?.Rankings
+      ?? payload.first?.rankings?.rankings ?? payload.first?.rankings?.data ?? [];
+    const firstRankings = new Map((Array.isArray(firstRankingRows) ? firstRankingRows : []).map((item) => [
+      number(item.teamNumber ?? item.TeamNumber ?? item.team ?? item.team_number), item
+    ]));
+    const teams = (payload.statbotics.teamEvents ?? []).map((item) =>
+      normalizeTeam(item, tbaTeams.get(number(item.team)), firstRankings.get(number(item.team)))
+    );
+    if (!teams.length) throw new Error("Statbotics returned no team data for this event.");
+
+    renderTeams(teams);
+    renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
+    const firstRankingCount = firstRankingRows.length;
+    const firstStatus = payload.first?.available
+      ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
+      : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
+    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
+    loadNexusContext(eventKey);
+    await evaluateWithJev(eventKey, anchorNumber);
+  } catch (error) {
+    statusNode.textContent = `Error: ${error.message}`;
+    summaryNode.textContent = "Could not calculate alliances.";
+  }
+});
+
+
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const fixed = (value) => number(value).toFixed(1);
 
@@ -873,59 +929,7 @@ scoutingFilesInput.addEventListener("change", async () => {
 yearSelect.addEventListener("change", () => loadEvents(yearSelect.value));
 includeUnofficialInput.addEventListener("change", () => loadEvents(yearSelect.value));
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const eventKey = customEventInput.value.trim() || eventSelect.value;
-  const anchorNumber = number(document.querySelector("#anchor-team").value);
-  if (!eventKey) {
-    statusNode.textContent = "Choose an event or enter an event ID.";
-    return;
-  }
 
-  lastEvaluation = null;
-  exportButton.disabled = true;
-  exportCsvButton.disabled = true;
-  statusNode.textContent = "Loading event data...";
-  teamsNode.replaceChildren();
-  alliancesNode.replaceChildren();
-  summaryNode.textContent = "Loading...";
-  jevStatusNode.textContent = "Waiting for event data.";
-  jevSummaryNode.textContent = "No Jev evaluation yet.";
-  jevAlliancesNode.replaceChildren();
-  renderAllianceAnalysis(null);
-
-  try {
-    const response = await fetch(`/api/event?event=${encodeURIComponent(eventKey)}`, { headers: credentialHeaders() });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error ?? `Request failed: ${response.status}`);
-
-    const tbaTeams = new Map((payload.tba.teams ?? []).map((team) => [
-      number(String(team.key ?? "").replace("frc", "")), team
-    ]));
-    const firstRankingRows = payload.first?.rankings?.Rankings
-      ?? payload.first?.rankings?.rankings ?? payload.first?.rankings?.data ?? [];
-    const firstRankings = new Map((Array.isArray(firstRankingRows) ? firstRankingRows : []).map((item) => [
-      number(item.teamNumber ?? item.TeamNumber ?? item.team ?? item.team_number), item
-    ]));
-    const teams = (payload.statbotics.teamEvents ?? []).map((item) =>
-      normalizeTeam(item, tbaTeams.get(number(item.team)), firstRankings.get(number(item.team)))
-    );
-    if (!teams.length) throw new Error("Statbotics returned no team data for this event.");
-
-    renderTeams(teams);
-    renderAlliances(rankPartners(teams, anchorNumber), anchorNumber);
-    const firstRankingCount = firstRankingRows.length;
-    const firstStatus = payload.first?.available
-      ? ` FIRST Events API loaded${firstRankingCount ? `, including ${firstRankingCount} official team rankings` : ', but no official rankings were returned'}.`
-      : payload.first?.configured ? " FIRST Events API unavailable for this event." : " FIRST API credentials not configured.";
-    statusNode.textContent = `Loaded ${teams.length} teams and ${payload.tba.matches.length} TBA matches for ${eventKey}.` + firstStatus;
-    loadNexusContext(eventKey);
-    await evaluateWithJev(eventKey, anchorNumber);
-  } catch (error) {
-    statusNode.textContent = `Error: ${error.message}`;
-    summaryNode.textContent = "Could not calculate alliances.";
-  }
-});
 
 
 
