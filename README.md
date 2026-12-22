@@ -81,7 +81,19 @@ AGame requests run only from server-side API routes. By default, BionicsDraft ca
 
 The gateway base must use HTTPS and cannot contain embedded credentials, query parameters, or fragments. Gateway authentication is server-only; do not put these values in browser settings or public `NEXT_PUBLIC_*` variables. The app reports whether it is using the direct API or configured gateway and keeps per-endpoint errors isolated. Successful responses are cached for five minutes.
 
-**Important:** configuring a gateway URL does not bypass Cloudflare. The AGame operator must explicitly authorize the gateway's server egress (for example, by allowlisting its fixed egress IP) and provide the correct gateway URL/authentication contract. Do not use browser impersonation, challenge-solving, or rotating headers to evade Cloudflare. Until AGame authorizes a server-to-server route, the direct endpoint can continue returning a 403 challenge.
+### Deploy the included proxy
+
+The repository includes a small Node.js proxy in `agame-gateway/` for a controlled server-to-server path:
+
+1. Create a Railway service connected to this repository and set its **Root Directory** to `/agame-gateway`. Its start command is `npm start`.
+2. Set `AGAME_GATEWAY_TOKEN` on the Railway service to a long random secret. Set `AGAME_API_KEY` there only if the gateway should use a server-owned AGame key.
+3. Deploy the service and generate a public HTTPS domain. Confirm `/health` returns `{\"ok\":true,...}`.
+4. Set the same `AGAME_GATEWAY_TOKEN` in Vercel and set `AGAME_API_BASE_URL` to `https://YOUR-RAILWAY-DOMAIN/api`.
+5. The AGame administrator must allow the proxy's outbound IP address(es) through Cloudflare. Railway Static Outbound IPs are available on its Pro plan; without static egress, an IP allowlist may break when Railway changes the service's outbound IP. See [Railway Static Outbound IPs](https://docs.railway.com/networking/static-outbound-ips).
+
+The proxy accepts only authenticated GET requests to the AGame API route families used by BionicsDraft. It has a health endpoint, request rate limit, 60-second response cache, upstream timeout, and explicit Cloudflare challenge reporting. It does not solve or evade challenges.
+
+**Important:** configuring or deploying the proxy does not itself bypass Cloudflare. The AGame operator must explicitly authorize the proxy's server egress and provide any required server-to-server access approval. Do not use browser impersonation, challenge-solving, or rotating headers to evade Cloudflare.
 
 ## Data sources
 
