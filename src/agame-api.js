@@ -68,7 +68,7 @@ function compact(value, depth = 0) {
 }
 
 async function cachedJson(path, apiKey) {
-  const key = path;
+  const key = getTransportConfig().base + path;
   const current = cache.get(key);
   if (current && Date.now() - current.at < CACHE_TTL) return current.data;
   const data = compact(await getJson(path, apiKey));
