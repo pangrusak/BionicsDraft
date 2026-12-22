@@ -987,8 +987,8 @@ exportCsvButton.addEventListener("click", () => {
     "combined_total_epa", "auto_epa", "teleop_epa", "endgame_epa", "jev_selection_probability"];
   const cell = (value) => {
     const text = value == null ? "" : String(value);
-    return /[",
-\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    return text.includes(",") || text.includes('"') || text.includes("\n") || text.includes("\r")
+      ? '"' + text.replace(/"/g, '""') + '"' : text;
   };
   const rows = (lastEvaluation.payload.rankedPairs || []).map((pair, index) => {
     const profile = pair.profile || {};
@@ -997,8 +997,7 @@ exportCsvButton.addEventListener("click", () => {
       profile.total, profile.auto, profile.teleop, profile.endgame, pair.probability
     ].map(cell).join(",");
   });
-  const csv = [columns.join(","), ...rows].join("\r
-");
+  const csv = [columns.join(","), ...rows].join(String.fromCharCode(13, 10));
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
