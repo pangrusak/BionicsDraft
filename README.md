@@ -70,6 +70,19 @@ The importer ignores records explicitly marked `submitted: false`, filters by `e
 
 All credentials are used only by server-side API routes. Add `FIRST_API_USERNAME` and `FIRST_API_TOKEN` to enable the optional FIRST integration. Add `NEXUS_API_KEY` to enable direct FRC Nexus data, or enter a Pull key in the Settings page for the current browser session. Nexus credentials are sent only from server-side API routes using the `Nexus-Api-Key` header. Live queue/timing data is only reliable at events that use Nexus for queuing. The workbench links to FRC Nexus for attribution. The token is the Authorization Token emailed by FIRST, not the short activation-link `vToken`. FIRST requests use HTTP Basic authentication built from `username:token`. Never add either key to browser code or commit a `.env` file. Jev uses TypeSafe's first-party `POST https://api.typesafe.ai/v1/systemone` endpoint. `JEV_MODEL` is optional and defaults to `jev-latest`.
 
+
+## AGame server-to-server gateway
+
+AGame requests run only from server-side API routes. By default, BionicsDraft calls `https://frc.agameserver.org/api` directly. If the AGame administrator provides an approved gateway or proxy endpoint, configure these server-side environment variables in Vercel:
+
+- `AGAME_API_BASE_URL`: full HTTPS API base URL supplied by the AGame administrator (for example, `https://approved-gateway.example/api`). Leave unset to use the direct AGame API.
+- `AGAME_GATEWAY_TOKEN`: optional bearer token issued specifically for the approved gateway. Sent only as `Authorization: Bearer ...`.
+- `AGAME_API_KEY`: optional AGame API key. Sent only as `X-API-Key`. The existing Settings/API-key flow remains supported.
+
+The gateway base must use HTTPS and cannot contain embedded credentials, query parameters, or fragments. Gateway authentication is server-only; do not put these values in browser settings or public `NEXT_PUBLIC_*` variables. The app reports whether it is using the direct API or configured gateway and keeps per-endpoint errors isolated. Successful responses are cached for five minutes.
+
+**Important:** configuring a gateway URL does not bypass Cloudflare. The AGame operator must explicitly authorize the gateway's server egress (for example, by allowlisting its fixed egress IP) and provide the correct gateway URL/authentication contract. Do not use browser impersonation, challenge-solving, or rotating headers to evade Cloudflare. Until AGame authorizes a server-to-server route, the direct endpoint can continue returning a 403 challenge.
+
 ## Data sources
 
 - [Statbotics API](https://statbotics.popcornpenguins.com/docs/api)
